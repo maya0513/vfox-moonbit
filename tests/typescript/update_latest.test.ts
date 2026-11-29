@@ -513,6 +513,28 @@ describe('installer and release discovery', () => {
     ).rejects.toThrow('different MoonBit versions');
   });
 
+  it('defers promotion while latest is a prerelease', async () => {
+    const prerelease = new Map(fixture.mapping);
+    const moonMod = Buffer.from('version = "1.0.0-rc1+abc123"\n');
+    prerelease.set(
+      `${CDN}/cores/core-latest.tar.gz`,
+      tarBytes([
+        { content: moonMod, name: './core/moon.mod' },
+        { content: Buffer.from('core'), name: './core/builtin/moon.pkg' },
+      ]),
+    );
+    prerelease.set(
+      `${CDN}/cores/core-latest.zip`,
+      await zipBytes([
+        { content: moonMod, name: 'core/moon.mod' },
+        { content: Buffer.from('core'), name: 'core/builtin/moon.pkg' },
+      ]),
+    );
+    await expect(
+      discover(fixture.repository, new FakeDownloader(join(temporary, 'prerelease'), prerelease)),
+    ).rejects.toBeInstanceOf(IncompleteRelease);
+  });
+
   it('rejects core, checksum, and latest-race tampering', async () => {
     const coreChanged = new Map(fixture.mapping);
     coreChanged.set(

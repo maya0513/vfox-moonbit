@@ -638,6 +638,11 @@ export async function discover(
   const version = tarCore.version;
   const latestCore = { 'tar.gz': tarCore.downloaded, zip: zipCore.downloaded };
   encodeVersion(version);
+  if (version.split('+')[0]?.includes('-') === true) {
+    throw new IncompleteRelease(
+      `latest MoonBit version is the prerelease ${version}; promotion deferred until a stable release`,
+    );
+  }
 
   async function exactArchive(format: ArchiveFormat): Promise<DownloadedFile> {
     const latest = latestCore[format];
