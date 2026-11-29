@@ -69,10 +69,7 @@ async function fixture(): Promise<void> {
         'PLUGIN.manifestUrl = "https://github.com/maya0513/vfox-moonbit/releases/download/manifest/manifest.json"',
       ].join('\n'),
     ),
-    write(
-      join(temporary, 'mise.toml'),
-      'vfox = "1.0.12"\n[tasks.bootstrap]\nrun = "true"\n',
-    ),
+    write(join(temporary, 'mise.toml'), 'vfox = "1.0.12"\n[tasks.bootstrap]\nrun = "true"\n'),
     write(
       join(temporary, 'vite.tasks.ts'),
       "export const tasks = {\n  ci: { command: 'true' },\n};\n",
