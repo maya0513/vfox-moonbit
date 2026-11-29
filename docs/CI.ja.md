@@ -108,7 +108,7 @@ E2E、配布元の最新版検出、リリースはネットワークや外部�
 
 [Renovate設定](../renovate.json)はmaya0513/renovate-configの共通defaultとVite+ presetを継承します。更新は日本時間の火曜日、公開後7日の待機を経て提案されます。non-majorとロック保守は必須CIを満たせば自動マージし、major、runner環境、共通ワークフロー参照の変更は手動で確認します。火曜日は更新を受け付ける期間であり、実行時刻やPRが一つになることを保証するものではありません。
 
-npm、mise、GitHub Actionsの更新版はRenovateが選びます。Nodeとpnpmは、それぞれmiseとpackage.jsonの宣言を同じPRで更新します。共通mise-pnpmプリセットがRenovate自身のmise生成物更新とロック保守を無効にし、miseロックは共通mise準備アクションに集約します。独立したVite+プリセットも選択し、派生依存の宣言同期をVite+準備アクションへ任せます。pnpm更新のnpm生成処理は有効のままにし、package manager用のロック文書もRenovateが更新します。アクションは省略しないコミットSHAへ固定し、対応バージョンをコメントで記録します。承認済みの共通アクションと公開ワークフローは同じSHA固定と`# main`を使います。miseの最低版とvfoxのランタイム下限は別途手動で判断します。
+npm、mise、GitHub Actionsの更新版はRenovateが選びます。Nodeとpnpmは、それぞれmiseとpackage.jsonの宣言を同じPRで更新します。共通mise-pnpmプリセットがRenovate自身のmise生成物更新とロック保守を無効にし、miseロックは共通mise準備アクションに集約します。独立したVite+プリセットも選択し、派生依存の宣言同期をVite+準備アクションへ任せます。pnpm更新のnpm生成処理は有効のままにし、package manager用のロック文書もRenovateが更新します。アクションは省略しないコミットSHAへ固定し、対応バージョンをコメントで記録します。承認済みの共通アクションと公開ワークフローは同じSHA固定と`# main`を使います。vfoxのランタイム下限は別途手動で判断します。
 
 [`update-dependencies.yml`](../.github/workflows/update-dependencies.yml)は、1つの準備ジョブで3つの共通アクションを順に実行します。`mise-pnpm`がmiseロックとNode／pnpmを準備し、`pnpm-viteplus`がcoverage、Vitest override、Vite core aliasを選択済みのVite+に同期し、`pnpm-outputs`が全生成物を検証します。準備状態を次の処理へ渡し、検証モードも引き継ぎます。準備はMend Renovateによる`renovate/`ブランチへのプッシュだけで動作し、App認証情報は受け取りません。Vite+の再選択や旧来の一括更新処理は行いません。同梱パッケージの独立更新は止めるため、Vite+経由で未提供の脆弱性修正は手動で対応します。
 
