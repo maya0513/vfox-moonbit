@@ -28,7 +28,7 @@ async function write(path: string, content: string): Promise<void> {
 }
 
 function readme(extra = ''): string {
-  return `${PROJECT_TOOL_SPEC}\nmoon version\n${PROJECT_CONFIG_SPEC}\nmise install\nmoon version\n${RELEASE_URL}\nmise 2026.10.3\nvfox 1.x\nMOON_TOOLCHAIN_ROOT\nMOON_HOME\n${extra}`;
+  return `${PROJECT_TOOL_SPEC}\nmoon version\n${PROJECT_CONFIG_SPEC}\nmise install\nmoon version\n${RELEASE_URL}\nvfox 1.x\nMOON_TOOLCHAIN_ROOT\nMOON_HOME\n${extra}`;
 }
 
 function ciDocument(language: 'en' | 'ja' = 'en'): string {
@@ -71,7 +71,7 @@ async function fixture(): Promise<void> {
     ),
     write(
       join(temporary, 'mise.toml'),
-      'min_version = "2026.10.3"\nvfox = "1.0.12"\n[tasks.bootstrap]\nrun = "true"\n',
+      'vfox = "1.0.12"\n[tasks.bootstrap]\nrun = "true"\n',
     ),
     write(
       join(temporary, 'vite.tasks.ts'),
@@ -122,7 +122,7 @@ describe('documentation checker', () => {
   });
 
   it('accepts the configured major vfox series', async () => {
-    await write(join(temporary, 'mise.toml'), 'min_version = "2026.10.3"\nvfox = "1"\n');
+    await write(join(temporary, 'mise.toml'), 'vfox = "1"\n');
     for (const name of ['README.md', 'README.ja.md']) {
       await write(join(temporary, name), readme().replace('vfox 1.0.12', 'vfox 1.x'));
     }
@@ -156,8 +156,6 @@ describe('documentation checker', () => {
   });
 
   it.each([
-    ['README.md', readme().replace('2026.10.3', '2026.9.2'), 'minimum mise version'],
-    ['README.ja.md', readme().replace('2026.10.3', '2026.9.2'), 'minimum mise version'],
     ['README.md', readme().replace('MOON_HOME', 'USER_HOME'), 'mutable state'],
     ['README.ja.md', readme().replace('MOON_TOOLCHAIN_ROOT', 'USER_ROOT'), 'toolchain environment'],
     ['README.md', readme('mise run missing'), 'unknown mise task'],
@@ -221,8 +219,8 @@ describe('documentation checker', () => {
   });
 
   it('rejects malformed source configuration and arguments', async () => {
-    await write(join(temporary, 'mise.toml'), 'vfox = "1.0.12"\n[tasks.ci]\nrun = "true"\n');
-    await expect(validateDocumentation(temporary)).rejects.toThrow('mise version');
+    await write(join(temporary, 'mise.toml'), '[tasks.ci]\nrun = "true"\n');
+    await expect(validateDocumentation(temporary)).rejects.toThrow('vfox version');
     expect(() => parseArguments(['--repo'])).toThrow('usage');
     expect(() => parseArguments(['--unknown', temporary])).toThrow('usage');
     await expect(main(['--unknown'])).resolves.toBe(1);

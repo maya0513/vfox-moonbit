@@ -27,7 +27,7 @@ mise install
 moon version
 ```
 
-CI uses the latest stable mise; the minimum supported mise version is 2026.10.3.
+CI uses the latest stable mise.
 
 ### Standalone vfox
 

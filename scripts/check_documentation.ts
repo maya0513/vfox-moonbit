@@ -96,7 +96,6 @@ export async function validateDocumentation(repositoryInput: string): Promise<vo
     ]);
   // parseMetadata requires the version string before returning.
   const pluginVersion = String(metadata.version);
-  const miseVersion = capture(mise, /^min_version\s*=\s*"([^"]+)"$/m, 'mise version');
   const vfoxVersion = capture(mise, /^vfox\s*=\s*"([^"]+)"$/m, 'vfox version');
   const vfoxSeries = `${vfoxVersion.split('.')[0]}.x`;
   const projectToolSpec = `mise use 'vfox:${EXPECTED_REPOSITORY}@latest'`;
@@ -109,7 +108,6 @@ export async function validateDocumentation(repositoryInput: string): Promise<vo
     requireText(document, projectToolSpec, `${name} project mise usage`);
     requireText(document, projectConfigSpec, `${name} mise.toml tool specification`);
     requireText(document, releaseUrl, `${name} standalone vfox release URL`);
-    requireText(document, miseVersion, `${name} minimum mise version`);
     requireText(document, `vfox ${vfoxSeries}`, `${name} tested vfox series`);
     requireText(document, 'MOON_TOOLCHAIN_ROOT', `${name} toolchain environment`);
     requireText(document, 'MOON_HOME', `${name} mutable state environment`);
