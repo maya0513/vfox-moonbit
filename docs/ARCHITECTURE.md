@@ -65,6 +65,7 @@ After retrieving artifacts for every platform, it checks `latest` again and veri
 | State | Treatment | Exit code |
 | --- | --- | --- |
 | Some platforms have not been published | Defer promotion until the next run | `0` |
+| Latest is a prerelease | Defer promotion until the next run | `0` |
 | Installer, layout, version schema change, or a new major version detected | Require manual review | `2` |
 | Any other error | Fail the run | `1` |
 

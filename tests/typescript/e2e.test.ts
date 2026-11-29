@@ -4,6 +4,7 @@ import { join } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import { copyReleaseSource, REPOSITORY } from './fixtures.ts';
+import { EXACT_VERSION_RE } from '../../scripts/update_latest.ts';
 
 import {
   assertWithin,
@@ -41,7 +42,7 @@ afterEach(async () => {
 
 describe('E2E helper invariants', () => {
   it('reads only supported exact versions', async () => {
-    expect(await exactVersion(REPOSITORY)).toMatch(/^0\./);
+    expect(await exactVersion(REPOSITORY)).toMatch(EXACT_VERSION_RE);
     await mkdir(join(temporary, 'releases'));
     await writeFile(
       join(temporary, 'releases', 'latest.json'),

@@ -17,7 +17,7 @@ PLUGIN.systemDependencies = {
 }
 
 PLUGIN.notes = {
-    "Only the latest stable pre-1.0 MoonBit release is listed.",
+    "Only the latest stable MoonBit release is listed.",
     "Use mise/vfox to upgrade; do not run `moon upgrade` inside this managed installation.",
 }
 PLUGIN.legacyFilenames = {}
