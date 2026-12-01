@@ -37,7 +37,7 @@ jobs:
 
       - name: Prepare mise locks and Node toolchain
         id: mise
-        uses: maya0513/renovate-config/.github/actions/mise-pnpm@d6495edc43f5bf167d71584a42b669abf322fdb6 # main
+        uses: maya0513/renovate-config/.github/actions/mise-pnpm@21f8a2571aadc200cd34c6edcfbce557d538af02 # main
         with:
           verify-only: "false"
           lock-groups: >-
@@ -46,13 +46,13 @@ jobs:
 
       - name: Synchronize the selected Vite+ dependency graph
         id: viteplus
-        uses: maya0513/renovate-config/.github/actions/pnpm-viteplus@d6495edc43f5bf167d71584a42b669abf322fdb6 # main
+        uses: maya0513/renovate-config/.github/actions/pnpm-viteplus@21f8a2571aadc200cd34c6edcfbce557d538af02 # main
         with:
           preparation-state: ${{ steps.mise.outputs.state }}
 
       - name: Validate dependency outputs
         id: outputs
-        uses: maya0513/renovate-config/.github/actions/pnpm-outputs@d6495edc43f5bf167d71584a42b669abf322fdb6 # main
+        uses: maya0513/renovate-config/.github/actions/pnpm-outputs@21f8a2571aadc200cd34c6edcfbce557d538af02 # main
         with:
           mise-state: ${{ steps.mise.outputs.state }}
           viteplus-state: ${{ steps.viteplus.outputs.state }}
@@ -64,7 +64,7 @@ jobs:
 
   publish:
     needs: prepare
-    uses: maya0513/renovate-config/.github/workflows/publish-pnpm-artifacts.yml@d6495edc43f5bf167d71584a42b669abf322fdb6 # main
+    uses: maya0513/renovate-config/.github/workflows/publish-pnpm-artifacts.yml@21f8a2571aadc200cd34c6edcfbce557d538af02 # main
     with:
       base: ${{ needs.prepare.outputs.base }}
       changed: ${{ needs.prepare.outputs.changed }}
