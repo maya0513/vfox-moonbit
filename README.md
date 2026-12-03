@@ -27,14 +27,14 @@ mise install
 moon version
 ```
 
-When a newer prerelease is catalogued, it stays hidden by default. To use it with mise, opt in per tool:
+When a newer prerelease is catalogued, `latest` still installs the latest stable release. To use the prerelease, name its exact version. With mise, list it and install it:
 
-```toml
-[tools]
-"vfox:maya0513/vfox-moonbit" = { version = "latest", prerelease = true }
+```shell
+mise ls-remote vfox:maya0513/vfox-moonbit --prerelease
+mise install 'vfox:maya0513/vfox-moonbit@<the prerelease version>'
 ```
 
-or set `MISE_PRERELEASES=1` in the environment. With standalone vfox, install the prerelease by its exact version instead.
+or pin the exact version in `mise.toml`. With standalone vfox, install the prerelease by its exact version as well.
 
 CI uses the latest stable mise.
 
