@@ -222,7 +222,6 @@ export async function inspectTar(
   let totalSize = 0;
   let moonMod: Buffer | undefined;
   let validationError: unknown;
-  const pending: Promise<void>[] = [];
   try {
     const handle = await open(archivePath, 'r');
     const signature = Buffer.alloc(2);
@@ -236,23 +235,15 @@ export async function inspectTar(
     }
     await listTar({
       file: archivePath,
-      gzip: true,
-      onentry(entry) {
-        if (validationError !== undefined) {
-          entry.resume();
-          return;
-        }
+      async onEntry(entry) {
+        if (validationError !== undefined) return;
         try {
           members += 1;
           if (members > limits.members) {
-            entry.resume();
             throw new SupplyChainError(`${options.label} archive has too many members`);
           }
           const name = safeName(entry.path);
-          if (name === '') {
-            entry.resume();
-            return;
-          }
+          if (name === '') return;
           addArchiveName(name, names, folded, options.label);
           const allowed = new Set([
             'File',
@@ -263,7 +254,6 @@ export async function inspectTar(
             'Link',
           ]);
           if (!allowed.has(entry.type)) {
-            entry.resume();
             throw new SupplyChainError(
               `${options.label} archive contains unsupported special file: ${name}`,
             );
@@ -281,34 +271,20 @@ export async function inspectTar(
           if (regular) {
             totalSize += entry.size;
             if (totalSize > limits.uncompressedBytes) {
-              entry.resume();
               throw new SupplyChainError(`${options.label} archive expands beyond the size limit`);
             }
           }
           if (name === 'core/moon.mod' && regular) {
             if (entry.size > limits.metadataBytes) {
-              entry.resume();
               throw new SupplyChainError('core/moon.mod exceeds its size limit');
             }
-            pending.push(
-              new Promise((resolveEntry, rejectEntry) => {
-                const chunks: Buffer[] = [];
-                entry.on('data', (chunk: Buffer) => chunks.push(Buffer.from(chunk)));
-                entry.once('error', rejectEntry);
-                entry.once('end', () => {
-                  moonMod = Buffer.concat(chunks);
-                  resolveEntry();
-                });
-              }),
-            );
-          } else entry.resume();
+            moonMod = Buffer.from(await entry.bytes());
+          }
         } catch (error) {
           validationError = error;
-          entry.resume();
         }
       },
     });
-    await Promise.all(pending);
     if (validationError !== undefined) throw validationError;
   } catch (error) {
     if (error instanceof UpdateError) {

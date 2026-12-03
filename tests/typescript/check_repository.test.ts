@@ -276,7 +276,7 @@ describe('Node maintenance tooling policy', () => {
     await makeMaintenanceConfiguration(temporary);
     const packagePath = join(temporary, 'package.json');
     const packageText = await readFile(packagePath, 'utf8');
-    await writeFile(packagePath, packageText.replace(/"tar": "[^"]+"/, '"tar": "^7.99.0"'));
+    await writeFile(packagePath, packageText.replace(/"tar": "[^"]+"/, '"tar": "^8.99.0"'));
     await expect(checkMaintenanceTooling(temporary)).resolves.toBeUndefined();
   });
 
@@ -343,7 +343,7 @@ describe('Node maintenance tooling policy', () => {
     await makeMaintenanceConfiguration(temporary);
     const packagePath = join(temporary, 'package.json');
     const packageText = await readFile(packagePath, 'utf8');
-    await writeFile(packagePath, packageText.replace(/"tar": "[^"]+"/, '"tar": "^8.0.0"'));
+    await writeFile(packagePath, packageText.replace(/"tar": "[^"]+"/, '"tar": "^9.0.0"'));
     await expect(checkMaintenanceTooling(temporary)).rejects.toThrow('maintenance packages');
     await writeFile(packagePath, packageText);
 

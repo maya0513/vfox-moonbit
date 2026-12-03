@@ -2,7 +2,6 @@ import { EventEmitter } from 'node:events';
 import * as fs from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { Readable } from 'node:stream';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 
@@ -10,10 +9,12 @@ import { main as checkRepository } from '../../scripts/check_repository.ts';
 import { Downloader, inspectTar, inspectZip } from '../../scripts/update_latest.ts';
 import { tarBytes } from './fixtures.ts';
 
-interface TarEntryDouble extends Readable {
+interface TarEntryDouble {
   path: string;
   type: string;
   size: number;
+  linkpath?: string;
+  bytes: () => Promise<Uint8Array>;
 }
 interface ZipDouble extends EventEmitter {
   readEntry(): void;
@@ -21,7 +22,7 @@ interface ZipDouble extends EventEmitter {
   close(): void;
 }
 const readers = vi.hoisted(() => ({
-  list: vi.fn<(options: { onentry?: (entry: TarEntryDouble) => void }) => Promise<void>>(),
+  list: vi.fn<(options: { onEntry?: (entry: TarEntryDouble) => Promise<void> }) => Promise<void>>(),
   open: vi.fn<
     (
       path: string,
@@ -61,15 +62,19 @@ describe('archive reader failures', () => {
     async (type) => {
       const path = join(temporary, 'archive.tar.gz');
       await fs.writeFile(path, tarBytes([]));
-      const entry = Object.assign(Readable.from([]), { path: 'link', type, size: 0 });
-      const resume = vi.spyOn(entry, 'resume');
+      const entry: TarEntryDouble = {
+        path: 'link',
+        type,
+        size: 0,
+        bytes: vi.fn<() => Promise<Uint8Array>>(async () => new Uint8Array()),
+      };
       readers.list.mockImplementation(async (options) => {
-        options.onentry?.(entry);
+        await options.onEntry?.(entry);
       });
       await expect(inspectTar(path, { label: 'tool', required: [] })).rejects.toThrow(
         'has no target',
       );
-      expect(resume).toHaveBeenCalled();
+      expect(entry.bytes).not.toHaveBeenCalled();
     },
   );
 
