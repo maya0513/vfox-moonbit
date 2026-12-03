@@ -32,7 +32,7 @@ const APPROVED_DEV_DEPENDENCIES = {
   '@vitest/coverage-v8': 5,
   'smol-toml': 1,
   yaml: 2,
-  tar: 7,
+  tar: 8,
   'vite-plus': 1,
   yauzl: 3,
   yazl: 3,
