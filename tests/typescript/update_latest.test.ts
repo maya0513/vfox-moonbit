@@ -42,6 +42,7 @@ import {
   setZipEncrypted,
   sha256,
   tarBytes,
+  type DownloadValue,
   type ReleaseFixture,
   zipBytes,
 } from './fixtures.ts';
@@ -67,6 +68,34 @@ async function archiveFile(name: string, data: Buffer): Promise<string> {
   const path = join(temporary, name);
   await writeFile(path, data);
   return path;
+}
+
+const PRERELEASE_VERSION = '1.0.0-rc1+abc123';
+
+async function prereleaseMapping(fixture: ReleaseFixture): Promise<Map<string, DownloadValue>> {
+  const encoded = encodeVersion(PRERELEASE_VERSION);
+  const moonMod = Buffer.from(`name = "moonbitlang/core"\nversion = "${PRERELEASE_VERSION}"\n`);
+  const coreTar = tarBytes([
+    { content: moonMod, name: './core/moon.mod' },
+    { content: Buffer.from('core'), name: './core/builtin/moon.pkg' },
+  ]);
+  const coreZip = await zipBytes([
+    { content: moonMod, name: 'core/moon.mod' },
+    { content: Buffer.from('core'), name: 'core/builtin/moon.pkg' },
+  ]);
+  const mapping = new Map(fixture.mapping);
+  mapping.set(`${CDN}/cores/core-latest.tar.gz`, coreTar);
+  mapping.set(`${CDN}/cores/core-latest.zip`, coreZip);
+  mapping.set(coreUrl(PRERELEASE_VERSION, 'tar.gz'), coreTar);
+  mapping.set(coreUrl(PRERELEASE_VERSION, 'zip'), coreZip);
+  for (const platform of PLATFORMS) {
+    const data = fixture.archives.get(platform.key);
+    if (data === undefined) throw new Error('platform fixture');
+    const url = `${CDN}/binaries/${encoded}/${platform.filename}`;
+    mapping.set(url, data);
+    mapping.set(`${url}.sha256`, Buffer.from(`${sha256(data)}  ${platform.filename}\n`));
+  }
+  return mapping;
 }
 
 function validExact(version = '0.1.2+abc'): Record<string, unknown> {
@@ -513,26 +542,39 @@ describe('installer and release discovery', () => {
     ).rejects.toThrow('different MoonBit versions');
   });
 
-  it('defers promotion while latest is a prerelease', async () => {
-    const prerelease = new Map(fixture.mapping);
-    const moonMod = Buffer.from('version = "1.0.0-rc1+abc123"\n');
-    prerelease.set(
-      `${CDN}/cores/core-latest.tar.gz`,
-      tarBytes([
-        { content: moonMod, name: './core/moon.mod' },
-        { content: Buffer.from('core'), name: './core/builtin/moon.pkg' },
-      ]),
+  it('discovers a complete prerelease like any other release', async () => {
+    const mapping = await prereleaseMapping(fixture);
+    const exact = await discover(
+      fixture.repository,
+      new FakeDownloader(join(temporary, 'prerelease'), mapping),
     );
-    prerelease.set(
-      `${CDN}/cores/core-latest.zip`,
-      await zipBytes([
-        { content: moonMod, name: 'core/moon.mod' },
-        { content: Buffer.from('core'), name: 'core/builtin/moon.pkg' },
-      ]),
-    );
+    expect(exact.version).toBe(PRERELEASE_VERSION);
+  });
+
+  it('catalogues a prerelease without moving the latest pointer', async () => {
+    await makeLocalRepository(fixture.repository);
+    const mapping = await prereleaseMapping(fixture);
     await expect(
-      discover(fixture.repository, new FakeDownloader(join(temporary, 'prerelease'), prerelease)),
-    ).rejects.toBeInstanceOf(IncompleteRelease);
+      main(
+        ['--repo', fixture.repository],
+        new FakeDownloader(join(temporary, 'catalogue'), mapping),
+      ),
+    ).resolves.toBe(0);
+    const releases = join(fixture.repository, 'releases');
+    const prerelease = await loadJson(join(releases, 'prerelease.json'));
+    expect(prerelease.version).toBe(PRERELEASE_VERSION);
+    const latest = await loadJson(join(releases, 'latest.json'));
+    expect(latest.version).toBe('0.1.2+abc');
+    await expect(readFile(join(releases, `${PRERELEASE_VERSION}.json`), 'utf8')).resolves.toContain(
+      PRERELEASE_VERSION,
+    );
+    await validateLocal(fixture.repository);
+    await expect(
+      main(
+        ['--repo', fixture.repository],
+        new FakeDownloader(join(temporary, 'catalogue-again'), mapping),
+      ),
+    ).resolves.toBe(0);
   });
 
   it('rejects core, checksum, and latest-race tampering', async () => {
@@ -701,6 +743,68 @@ describe('manifest validation and promotion', () => {
     await makeLocalRepository(temporary);
     await writeFile(join(temporary, 'releases', 'latest.json'), content);
     await expect(validateLocal(temporary)).rejects.toThrow(message);
+  });
+
+  it('catalogues a prerelease through promote without moving the latest pointer', async () => {
+    await makeLocalRepository(temporary);
+    const releases = join(temporary, 'releases');
+    const latestBefore = await readFile(join(releases, 'latest.json'), 'utf8');
+    await expect(promote(temporary, validExact(PRERELEASE_VERSION))).resolves.toBe(true);
+    await expect(readFile(join(releases, 'prerelease.json'), 'utf8')).resolves.toBe(
+      canonicalJson(latestPointer(PRERELEASE_VERSION)),
+    );
+    await expect(readFile(join(releases, 'latest.json'), 'utf8')).resolves.toBe(latestBefore);
+    await expect(promote(temporary, validExact(PRERELEASE_VERSION))).resolves.toBe(false);
+    await validateLocal(temporary);
+  });
+
+  it.each([
+    ['{}', 'unexpected fields'],
+    [canonicalJson({ ...latestPointer(PRERELEASE_VERSION), schema: 2 }), 'unsupported schema'],
+    [canonicalJson({ ...latestPointer(PRERELEASE_VERSION), version: 'latest' }), 'invalid version'],
+    [canonicalJson(latestPointer('0.1.3+abc')), 'must name a prerelease'],
+    [
+      canonicalJson({ ...latestPointer(PRERELEASE_VERSION), manifest: 'other.json' }),
+      'inconsistent',
+    ],
+  ])('rejects defensive prerelease pointer mutation', async (content, message) => {
+    await makeLocalRepository(temporary);
+    await promote(temporary, validExact(PRERELEASE_VERSION));
+    await writeFile(join(temporary, 'releases', 'prerelease.json'), content);
+    await expect(validateLocal(temporary)).rejects.toThrow(message);
+  });
+
+  it('rejects a prerelease pointer with a missing target or noncanonical text', async () => {
+    await makeLocalRepository(temporary);
+    await promote(temporary, validExact(PRERELEASE_VERSION));
+    const releases = join(temporary, 'releases');
+    await rm(join(releases, `${PRERELEASE_VERSION}.json`));
+    await expect(validateLocal(temporary)).rejects.toThrow('missing exact manifest');
+    await promote(temporary, validExact(PRERELEASE_VERSION));
+    const pointer = join(releases, 'prerelease.json');
+    const original = await readFile(pointer, 'utf8');
+    await writeFile(pointer, original.trimEnd());
+    await expect(validateLocal(temporary)).rejects.toThrow('canonical');
+  });
+
+  it('rejects a latest pointer naming a prerelease', async () => {
+    await makeLocalRepository(temporary);
+    const releases = join(temporary, 'releases');
+    await writeFile(
+      join(releases, `${PRERELEASE_VERSION}.json`),
+      canonicalJson(validExact(PRERELEASE_VERSION)),
+    );
+    await writeFile(
+      join(releases, 'latest.json'),
+      canonicalJson(latestPointer(PRERELEASE_VERSION)),
+    );
+    await expect(validateLocal(temporary)).rejects.toThrow('stable');
+  });
+
+  it('surfaces unexpected prerelease pointer read errors', async () => {
+    await makeLocalRepository(temporary);
+    await mkdir(join(temporary, 'releases', 'prerelease.json'));
+    await expect(validateLocal(temporary)).rejects.toBeInstanceOf(Error);
   });
 
   it('rejects malformed JSON roots and missing JSON', async () => {

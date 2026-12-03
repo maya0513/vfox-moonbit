@@ -69,7 +69,7 @@ function M.new(dependencies)
     return setmetatable(instance, M)
 end
 
-function M:_fetch(url)
+function M:_fetch(url, allow_missing)
     local response, request_error = self.http.get({
         url = url,
         headers = { Accept = "application/json" },
@@ -78,6 +78,9 @@ function M:_fetch(url)
         error("failed to fetch MoonBit release metadata from " .. url .. ": " .. tostring(request_error))
     end
     if not response or tonumber(response.status_code) ~= 200 then
+        if allow_missing and response and tonumber(response.status_code) == 404 then
+            return nil
+        end
         local status = response and response.status_code or "no response"
         error("MoonBit release metadata request returned " .. tostring(status) .. " for " .. url)
     end
@@ -124,6 +127,35 @@ function M:latest()
         error("latest manifest pointer is inconsistent with its version")
     end
     return document
+end
+
+function M:prerelease()
+    local document = self:_fetch(self.base_url .. "/prerelease.json", true)
+    if document == nil then
+        return nil
+    end
+    validate_common(document)
+    local expected = document.version .. ".json"
+    if document.manifest ~= expected then
+        error("prerelease manifest pointer is inconsistent with its version")
+    end
+    return document
+end
+
+local function version_core(version)
+    local major, minor, patch = version:match("^(%d+)%.(%d+)%.(%d+)")
+    return { tonumber(major), tonumber(minor), tonumber(patch) }
+end
+
+function M.core_is_newer(candidate, reference)
+    local candidate_core = version_core(candidate)
+    local reference_core = version_core(reference)
+    for index = 1, 3 do
+        if candidate_core[index] ~= reference_core[index] then
+            return candidate_core[index] > reference_core[index]
+        end
+    end
+    return false
 end
 
 function M:exact(version)

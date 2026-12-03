@@ -20,7 +20,59 @@ describe("vfox hooks", function()
                     latest = function()
                         return { version = "0.1.0+a" }
                     end,
+                    prerelease = function()
+                        return nil
+                    end,
                 }
+            end,
+            core_is_newer = function()
+                return false
+            end,
+        }
+        local result = load_hook("hooks/available.lua"):Available({})
+        assert.equals(1, #result)
+        assert.equals("0.1.0+a", result[1].version)
+        assert.equals("latest stable", result[1].note)
+    end)
+
+    it("lists a newer prerelease ahead of the latest stable version", function()
+        package.loaded.moonbit_manifest = {
+            new = function()
+                return {
+                    latest = function()
+                        return { version = "0.1.0+a" }
+                    end,
+                    prerelease = function()
+                        return { version = "1.0.0-rc1+a" }
+                    end,
+                }
+            end,
+            core_is_newer = function()
+                return true
+            end,
+        }
+        local result = load_hook("hooks/available.lua"):Available({})
+        assert.equals(2, #result)
+        assert.equals("1.0.0-rc1+a", result[1].version)
+        assert.equals("prerelease", result[1].note)
+        assert.equals("0.1.0+a", result[2].version)
+        assert.equals("latest stable", result[2].note)
+    end)
+
+    it("omits a prerelease that is not newer than the latest stable version", function()
+        package.loaded.moonbit_manifest = {
+            new = function()
+                return {
+                    latest = function()
+                        return { version = "0.1.0+a" }
+                    end,
+                    prerelease = function()
+                        return { version = "0.1.0-rc1+a" }
+                    end,
+                }
+            end,
+            core_is_newer = function()
+                return false
             end,
         }
         local result = load_hook("hooks/available.lua"):Available({})

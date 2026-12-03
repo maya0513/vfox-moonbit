@@ -27,6 +27,15 @@ mise install
 moon version
 ```
 
+より新しいプレリリースが登録されている場合も、デフォルトでは表示されません。miseで使う場合は、ツールごとにオプトインします。
+
+```toml
+[tools]
+"vfox:maya0513/vfox-moonbit" = { version = "latest", prerelease = true }
+```
+
+または、環境変数`MISE_PRERELEASES=1`を設定します。standalone vfoxでは、代わりにプレリリースを完全なバージョン番号で指定してインストールします。
+
 CIでは最新の安定版miseを使用します。
 
 ### standalone vfox
