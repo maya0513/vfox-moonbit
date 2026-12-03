@@ -4,7 +4,7 @@ This document describes the guarantees enforced by the current tests and impleme
 
 ## Public contract
 
-The only channel exposed through vfox is `latest`. `Available` fetches `releases/latest.json` and returns the latest stable version in `x.y.z[-prerelease]+build-id` form (major 0 or 1). When `releases/prerelease.json` names a catalogued prerelease with a newer version core, `Available` returns that prerelease first as well, so tools that gate prereleases behind an opt-in can offer it without changing the default resolution. `PreInstall` accepts only `latest` or an exact version and returns the official toolchain URL and SHA-256 from the corresponding immutable manifest.
+The only channel exposed through vfox is `latest`. `Available` fetches `releases/latest.json` and returns the latest stable version in `x.y.z[-prerelease]+build-id` form (major 0 or 1). When `releases/prerelease.json` names a catalogued prerelease with a newer version core, `Available` returns that prerelease after the stable version as well, so tools that gate prereleases behind an opt-in can offer it without changing the default resolution. `PreInstall` accepts only `latest` or an exact version and returns the official toolchain URL and SHA-256 from the corresponding immutable manifest.
 
 This document calls a manifest for an exact version an exact manifest. A schema version 1 exact manifest contains `schema`, `recipe`, `version`, and a record for each of these platforms:
 

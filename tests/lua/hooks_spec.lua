@@ -35,7 +35,7 @@ describe("vfox hooks", function()
         assert.equals("latest stable", result[1].note)
     end)
 
-    it("lists a newer prerelease ahead of the latest stable version", function()
+    it("lists a newer prerelease after the latest stable version", function()
         package.loaded.moonbit_manifest = {
             new = function()
                 return {
@@ -53,10 +53,10 @@ describe("vfox hooks", function()
         }
         local result = load_hook("hooks/available.lua"):Available({})
         assert.equals(2, #result)
-        assert.equals("1.0.0-rc1+a", result[1].version)
-        assert.equals("prerelease", result[1].note)
-        assert.equals("0.1.0+a", result[2].version)
-        assert.equals("latest stable", result[2].note)
+        assert.equals("0.1.0+a", result[1].version)
+        assert.equals("latest stable", result[1].note)
+        assert.equals("1.0.0-rc1+a", result[2].version)
+        assert.equals("prerelease", result[2].note)
     end)
 
     it("omits a prerelease that is not newer than the latest stable version", function()
