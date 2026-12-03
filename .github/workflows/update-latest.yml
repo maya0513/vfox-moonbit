@@ -255,6 +255,11 @@ jobs:
         run: |
           branch="automation/moonbit-latest"
           version="$(node -p "JSON.parse(require('node:fs').readFileSync('releases/latest.json', 'utf8')).version")"
+          subject="chore: update MoonBit latest to $version"
+          if [[ -n "$(git status --porcelain -- releases/prerelease.json)" ]]; then
+            version="$(node -p "JSON.parse(require('node:fs').readFileSync('releases/prerelease.json', 'utf8')).version")"
+            subject="chore: catalogue MoonBit prerelease $version"
+          fi
           remote="https://x-access-token:${APP_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
           git config user.name "$BOT_NAME"
           git config user.email "$BOT_EMAIL"
@@ -264,7 +269,7 @@ jobs:
           fi
           git switch -C "$branch"
           git add releases
-          git commit -m "chore: update MoonBit latest to $version"
+          git commit -m "$subject"
           if [[ -n "$remote_tip" ]]; then
             git push "$remote" "HEAD:refs/heads/$branch" \
               --force-with-lease="refs/heads/$branch:$remote_tip"
@@ -275,11 +280,11 @@ jobs:
           number="$(gh pr list --head "$branch" --base main --state open --json number --jq '.[0].number // empty')"
           if [[ -z "$number" ]]; then
             gh pr create --base main --head "$branch" \
-              --title "chore: update MoonBit latest to $version" \
+              --title "$subject" \
               --body "Automated promotion after all official artifacts, checksums, archive safety checks, and core/toolchain versions agreed. Changes are restricted to releases/**."
             number="$(gh pr list --head "$branch" --base main --state open --json number --jq '.[0].number')"
           else
-            gh pr edit "$number" --title "chore: update MoonBit latest to $version"
+            gh pr edit "$number" --title "$subject"
           fi
           gh pr merge "$number" --auto --squash
 

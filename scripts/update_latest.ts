@@ -614,11 +614,6 @@ export async function discover(
   const version = tarCore.version;
   const latestCore = { 'tar.gz': tarCore.downloaded, zip: zipCore.downloaded };
   encodeVersion(version);
-  if (version.split('+')[0]?.includes('-') === true) {
-    throw new IncompleteRelease(
-      `latest MoonBit version is the prerelease ${version}; promotion deferred until a stable release`,
-    );
-  }
 
   async function exactArchive(format: ArchiveFormat): Promise<DownloadedFile> {
     const latest = latestCore[format];
@@ -666,6 +661,10 @@ export async function discover(
     }
   }
   return { platforms, recipe: RECIPE, schema: SCHEMA, version };
+}
+
+export function isPrereleaseVersion(version: string): boolean {
+  return version.split('+')[0]?.includes('-') === true;
 }
 
 export function latestPointer(version: string): LatestPointer {
@@ -757,9 +756,14 @@ export async function validateLocal(repository: string): Promise<void> {
   if (pointer.manifest !== `${pointer.version}.json`) {
     throw new SupplyChainError('latest pointer filename is inconsistent');
   }
+  if (isPrereleaseVersion(pointer.version)) {
+    throw new SupplyChainError('latest pointer must name a stable release');
+  }
 
   const exactNames = (await readdir(releaseDirectory))
-    .filter((name) => name.endsWith('.json') && name !== 'latest.json')
+    .filter(
+      (name) => name.endsWith('.json') && name !== 'latest.json' && name !== 'prerelease.json',
+    )
     .toSorted();
   if (exactNames.length === 0) {
     throw new SupplyChainError('no exact MoonBit manifests are present');
@@ -780,6 +784,42 @@ export async function validateLocal(repository: string): Promise<void> {
   }
   if ((await readFile(pointerPath, 'utf8')) !== canonicalJson(pointer)) {
     throw new SupplyChainError('latest pointer is not canonical JSON');
+  }
+
+  const prereleasePath = join(releaseDirectory, 'prerelease.json');
+  let prereleaseText: string | undefined;
+  try {
+    prereleaseText = await readFile(prereleasePath, 'utf8');
+  } catch (error) {
+    if (!isErrno(error, 'ENOENT')) throw error;
+  }
+  if (prereleaseText !== undefined) {
+    const prerelease = await loadJson(prereleasePath);
+    if (!exactKeys(prerelease, ['manifest', 'recipe', 'schema', 'version'])) {
+      throw new SupplyChainError('prerelease pointer has unexpected fields');
+    }
+    if (prerelease.schema !== SCHEMA || prerelease.recipe !== RECIPE) {
+      throw new SupplyChainError('prerelease pointer has unsupported schema or recipe');
+    }
+    if (typeof prerelease.version !== 'string' || !EXACT_VERSION_RE.test(prerelease.version)) {
+      throw new SupplyChainError('prerelease pointer has invalid version');
+    }
+    if (!isPrereleaseVersion(prerelease.version)) {
+      throw new SupplyChainError('prerelease pointer must name a prerelease version');
+    }
+    if (prerelease.manifest !== `${prerelease.version}.json`) {
+      throw new SupplyChainError('prerelease pointer filename is inconsistent');
+    }
+    try {
+      await stat(join(releaseDirectory, prerelease.manifest));
+    } catch (error) {
+      throw new SupplyChainError('prerelease pointer targets a missing exact manifest', {
+        cause: error,
+      });
+    }
+    if (prereleaseText !== canonicalJson(prerelease)) {
+      throw new SupplyChainError('prerelease pointer is not canonical JSON');
+    }
   }
 
   const vendor = await loadJson(join(repository, 'vendor-lock.json'));
@@ -808,7 +848,11 @@ export async function promote(
   validateExact(exact);
   const version = exact.version;
   const exactPath = join(repository, 'releases', `${version}.json`);
-  const pointerPath = join(repository, 'releases', 'latest.json');
+  const pointerPath = join(
+    repository,
+    'releases',
+    isPrereleaseVersion(version) ? 'prerelease.json' : 'latest.json',
+  );
   const exactText = canonicalJson(exact);
   const pointerText = canonicalJson(latestPointer(version));
 

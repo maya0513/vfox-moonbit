@@ -206,6 +206,102 @@ describe("MoonBit release manifest", function()
         end
     end)
 
+    it("loads the prerelease pointer and treats a missing one as none", function()
+        local prerelease_document = {
+            schema = 1,
+            recipe = 1,
+            version = "1.0.0-rc1+abc123",
+            manifest = "1.0.0-rc1+abc123.json",
+        }
+        local present = client({ latest = latest_document(), exact = exact_document() }, {
+            http = {
+                get = function(options)
+                    if options.url:match("prerelease%.json$") then
+                        return { status_code = 200, body = "prerelease" }, nil
+                    end
+                    return { status_code = 200, body = "exact" }, nil
+                end,
+            },
+            json = {
+                decode = function(body)
+                    if body == "prerelease" then
+                        return prerelease_document
+                    end
+                    return exact_document()
+                end,
+            },
+        })
+        assert.equals("1.0.0-rc1+abc123", present:prerelease().version)
+
+        local missing = client({ latest = latest_document(), exact = exact_document() }, {
+            http = {
+                get = function(options)
+                    if options.url:match("prerelease%.json$") then
+                        return { status_code = 404, body = "" }, nil
+                    end
+                    return { status_code = 200, body = "exact" }, nil
+                end,
+            },
+        })
+        assert.is_nil(missing:prerelease())
+    end)
+
+    it("reports prerelease transport, status, and pointer failures", function()
+        local docs = { latest = latest_document(), exact = exact_document() }
+        local request_error = client(docs, {
+            http = {
+                get = function()
+                    return nil, "offline"
+                end,
+            },
+        })
+        assert.has_error(function()
+            request_error:prerelease()
+        end)
+
+        local bad_status = client(docs, {
+            http = {
+                get = function()
+                    return { status_code = 500, body = "" }, nil
+                end,
+            },
+        })
+        assert.has_error(function()
+            bad_status:prerelease()
+        end)
+
+        local inconsistent = {
+            schema = 1,
+            recipe = 1,
+            version = "1.0.0-rc1+abc123",
+            manifest = "other.json",
+        }
+        local bad_pointer = client(docs, {
+            http = {
+                get = function()
+                    return { status_code = 200, body = "prerelease" }, nil
+                end,
+            },
+            json = {
+                decode = function()
+                    return inconsistent
+                end,
+            },
+        })
+        assert.has_error(function()
+            bad_pointer:prerelease()
+        end)
+    end)
+
+    it("compares version cores for the prerelease listing", function()
+        assert.is_true(Manifest.core_is_newer("1.0.0-rc1+abc", "0.10.22+def"))
+        assert.is_true(Manifest.core_is_newer("0.11.0-rc1+abc", "0.10.22+def"))
+        assert.is_true(Manifest.core_is_newer("0.10.23-rc1+abc", "0.10.22+def"))
+        assert.is_false(Manifest.core_is_newer("0.10.22-rc1+abc", "0.10.22+def"))
+        assert.is_false(Manifest.core_is_newer("0.10.21-rc1+abc", "0.10.22+def"))
+        assert.is_false(Manifest.core_is_newer("0.9.0-rc1+abc", "0.10.22+def"))
+    end)
+
     it("rejects an exact version mismatch and absent platform table", function()
         local mismatch = exact_document()
         mismatch.version = "0.10.12+different"
