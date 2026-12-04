@@ -5,8 +5,10 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 
 import {
+  ADDITIONAL_BINARIES,
   canonicalJson,
   checkInstallers,
+  checkToolchainBinaries,
   CDN,
   coreUrl,
   coreVersion,
@@ -29,8 +31,10 @@ import {
   safeLink,
   safeName,
   SupplyChainError,
+  UNIX_REQUIRED,
   validateExact,
   validateLocal,
+  WINDOWS_REQUIRED,
 } from '../../scripts/update_latest.ts';
 import {
   corruptZipPayload,
@@ -498,6 +502,38 @@ describe('installer and release discovery', () => {
     await expect(
       checkInstallers(fixture.repository, new FakeDownloader(join(temporary, 'recipe'), mapping)),
     ).rejects.toThrow('no longer matches');
+  });
+
+  it('accepts the known toolchain bin layout and rejects unrecognized bin entries', () => {
+    const unix = PLATFORMS.find((platform) => platform.format === 'tar.gz');
+    const windows = PLATFORMS.find((platform) => platform.format === 'zip');
+    if (unix === undefined || windows === undefined) throw new Error('platform fixture');
+    const unixNames = new Set([
+      'bin',
+      'bin/internal',
+      ...UNIX_REQUIRED,
+      ...ADDITIONAL_BINARIES,
+      'bin/moonlex.wasm',
+      'lib/core/moon.mod',
+    ]);
+    expect(() => checkToolchainBinaries(unixNames, unix)).not.toThrow();
+    expect(() =>
+      checkToolchainBinaries(new Set([...unixNames, 'bin/moon-new-tool']), unix),
+    ).toThrow(ManualReviewRequired);
+    expect(() =>
+      checkToolchainBinaries(new Set([...unixNames, 'bin/internal/helper']), unix),
+    ).toThrow(ManualReviewRequired);
+    const windowsNames = new Set([
+      'bin',
+      'bin/internal',
+      ...WINDOWS_REQUIRED,
+      ...ADDITIONAL_BINARIES.map((item) => `${item}.exe`),
+      'bin/moonlex.wasm',
+    ]);
+    expect(() => checkToolchainBinaries(windowsNames, windows)).not.toThrow();
+    expect(() => checkToolchainBinaries(new Set(['bin/moonc-prove']), windows)).toThrow(
+      ManualReviewRequired,
+    );
   });
 
   it('discovers a complete coherent release', async () => {

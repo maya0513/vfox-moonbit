@@ -54,6 +54,14 @@ export const REQUIRED_EXECUTABLES = [
   'moon-lsp',
   'moon-ide',
 ] as const;
+export const ADDITIONAL_EXECUTABLES = [
+  'moon-cram',
+  'moon-wasm-opt',
+  'moon_cove_report',
+  'moonc-prove',
+  'mooncake',
+  'moondoc',
+] as const;
 export const HELPER_EXECUTABLES = ['moon-lsp', 'moon-ide'] as const;
 
 function isErrno(error: unknown, code: string): boolean {
@@ -306,6 +314,15 @@ export async function validateInstall(root: string, version: string): Promise<vo
       throw new E2EError(`required MoonBit executable is missing: ${tcc}`);
     }
     await assertWithin(root, tcc);
+  }
+  if (process.platform !== 'win32') {
+    for (const name of ADDITIONAL_EXECUTABLES) {
+      const path = join(root, 'bin', name);
+      const stats = await stat(path).catch(() => undefined);
+      if (stats !== undefined && stats.isFile() && (stats.mode & 0o111) === 0) {
+        throw new E2EError(`additional MoonBit executable is not executable: ${path}`);
+      }
+    }
   }
   const moonx = join(root, 'bin', executableName('moonx'));
   try {

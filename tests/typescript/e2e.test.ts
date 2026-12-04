@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, readFile, rm, symlink, unlink, writeFile } from 'node:fs/promises';
+import { chmod, mkdir, mkdtemp, readFile, rm, symlink, unlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -7,6 +7,7 @@ import { copyReleaseSource, REPOSITORY } from './fixtures.ts';
 import { EXACT_VERSION_RE } from '../../scripts/update_latest.ts';
 
 import {
+  ADDITIONAL_EXECUTABLES,
   assertWithin,
   containsAdjacentPathEntries,
   environmentValue,
@@ -151,6 +152,32 @@ describe('E2E helper invariants', () => {
     await expect(validateInstall(root, version)).resolves.toBeUndefined();
     await unlink(builtin);
     await expect(validateInstall(root, version)).rejects.toThrow('builtin package');
+  });
+
+  it('requires present additional executables to carry an executable bit', async () => {
+    if (process.platform === 'win32') return;
+    const version = '0.1.2+abc';
+    const root = join(temporary, 'additional root');
+    await mkdir(join(root, 'bin', 'internal'), { recursive: true });
+    for (const name of REQUIRED_EXECUTABLES) {
+      await writeFile(join(root, 'bin', name), name);
+    }
+    await writeFile(join(root, 'bin', 'internal', 'tcc'), 'tcc');
+    await symlink('moon', join(root, 'bin', 'moonx'));
+    await mkdir(join(root, 'shims'));
+    for (const name of HELPER_EXECUTABLES) {
+      await writeFile(join(root, 'shims', name), name);
+    }
+    await mkdir(join(root, 'lib', 'core', 'builtin'), { recursive: true });
+    await writeFile(join(root, 'lib', 'core', 'moon.mod'), `version = "${version}"\n`);
+    await writeFile(join(root, 'lib', 'core', 'builtin', 'moon.pkg'), 'builtin');
+    expect(ADDITIONAL_EXECUTABLES).toContain('moonc-prove');
+    const prove = join(root, 'bin', 'moonc-prove');
+    await writeFile(prove, 'moonc-prove');
+    await expect(validateInstall(root, version)).rejects.toThrow('moonc-prove');
+    await chmod(prove, 0o755);
+    await mkdir(join(root, 'bin', 'mooncake'));
+    await expect(validateInstall(root, version)).resolves.toBeUndefined();
   });
 
   it('runs fixed commands, accepts input, and reports nonzero exits', async () => {
