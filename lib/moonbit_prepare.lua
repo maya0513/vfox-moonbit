@@ -5,7 +5,14 @@ local M = {}
 M.__index = M
 
 local REQUIRED_EXECUTABLES = { "moon", "moonc", "moonfmt", "mooninfo", "moonrun", "moon-lsp", "moon-ide" }
-local ADDITIONAL_EXECUTABLES = { "moon-cram", "moon-wasm-opt", "moon_cove_report", "moonc-prove", "mooncake", "moondoc" }
+local ADDITIONAL_EXECUTABLES = {
+    "moon-cram",
+    "moon-wasm-opt",
+    "moon_cove_report",
+    "moonc-prove",
+    "mooncake",
+    "moondoc",
+}
 local HELPER_EXECUTABLES = { "moon-lsp", "moon-ide" }
 
 function M.new(dependencies)
