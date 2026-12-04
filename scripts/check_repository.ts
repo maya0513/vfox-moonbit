@@ -491,7 +491,7 @@ export async function checkMaintenanceTooling(repository: string): Promise<void>
   );
   for (const contract of [
     'mise run --skip-tools update:lua',
-    'mise install --locked node conda:gcc conda:lua conda:luarocks',
+    'mise install --locked node conda:lua conda:luarocks',
     'lua-rocks.lock) ;;',
     'git add -- lua-rocks.lock',
   ]) {

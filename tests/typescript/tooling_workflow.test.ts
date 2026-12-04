@@ -81,7 +81,7 @@ describe('weekly maintenance workflow', () => {
     const installStep = steps[install];
     const refreshStep = steps[refresh];
     assert(isRecord(installStep) && isRecord(refreshStep));
-    expect(installStep.run).toBe('mise install --locked node conda:gcc conda:lua conda:luarocks');
+    expect(installStep.run).toBe('mise install --locked node conda:lua conda:luarocks');
     const command = refreshStep.run;
     assert(typeof command === 'string');
 
@@ -204,11 +204,12 @@ run = "printf refreshed > lua-rocks.lock"
   it('rejects a changed rockspec before LuaRocks can unpack or evaluate it', async () => {
     const repository = join(temporary, 'repository');
     const bin = join(temporary, 'bin');
-    const gcc = join(temporary, 'gcc');
+    const lua = join(temporary, 'lua');
+    const rt = join(temporary, 'rt');
     await mkdir(join(repository, 'scripts'), { recursive: true });
     await mkdir(bin);
-    await mkdir(join(gcc, 'x86_64-conda-linux-gnu/sysroot/lib64'), { recursive: true });
-    await writeFile(join(gcc, 'x86_64-conda-linux-gnu/sysroot/lib64/librt.a'), '');
+    await mkdir(rt, { recursive: true });
+    await writeFile(join(rt, 'librt.a'), '');
     await copyFile(
       join(REPOSITORY, 'scripts/lua-rocks.sh'),
       join(repository, 'scripts/lua-rocks.sh'),
@@ -217,7 +218,10 @@ run = "printf refreshed > lua-rocks.lock"
       join(repository, 'lua-rocks.lock'),
       `fixture 1.0-1 ${'a'.repeat(64)} ${'b'.repeat(64)}\n`,
     );
-    await writeFile(join(bin, 'mise'), '#!/usr/bin/env bash\nprintf "%s\\n" "$FIXTURE_GCC"\n', {
+    await writeFile(join(bin, 'mise'), '#!/usr/bin/env bash\nprintf "%s\\n" "$FIXTURE_LUA"\n', {
+      mode: 0o755,
+    });
+    await writeFile(join(bin, 'cc'), '#!/usr/bin/env bash\nprintf "%s\\n" "$FIXTURE_RT"\n', {
       mode: 0o755,
     });
     await writeFile(
@@ -237,7 +241,8 @@ esac
         env: {
           ...process.env,
           PATH: `${bin}:${process.env.PATH}`,
-          FIXTURE_GCC: gcc,
+          FIXTURE_LUA: lua,
+          FIXTURE_RT: join(rt, 'librt.a'),
           FIXTURE_UNPACKED: unpacked,
         },
       }),
@@ -250,11 +255,12 @@ esac
   it('selects the unpacked source root instead of a nested same-name rockspec', async () => {
     const repository = join(temporary, 'repository');
     const bin = join(temporary, 'bin');
-    const gcc = join(temporary, 'gcc');
+    const lua = join(temporary, 'lua');
+    const rt = join(temporary, 'rt');
     await mkdir(join(repository, 'scripts'), { recursive: true });
     await mkdir(bin);
-    await mkdir(join(gcc, 'x86_64-conda-linux-gnu/sysroot/lib64'), { recursive: true });
-    await writeFile(join(gcc, 'x86_64-conda-linux-gnu/sysroot/lib64/librt.a'), '');
+    await mkdir(rt, { recursive: true });
+    await writeFile(join(rt, 'librt.a'), '');
     await copyFile(
       join(REPOSITORY, 'scripts/lua-rocks.sh'),
       join(repository, 'scripts/lua-rocks.sh'),
@@ -273,7 +279,10 @@ esac
       join(repository, 'lua-rocks.lock'),
       `fixture 1.0-1 ${recipeHash} ${sourceHash.digest('hex')}\n`,
     );
-    await writeFile(join(bin, 'mise'), '#!/usr/bin/env bash\nprintf "%s\\n" "$FIXTURE_GCC"\n', {
+    await writeFile(join(bin, 'mise'), '#!/usr/bin/env bash\nprintf "%s\\n" "$FIXTURE_LUA"\n', {
+      mode: 0o755,
+    });
+    await writeFile(join(bin, 'cc'), '#!/usr/bin/env bash\nprintf "%s\\n" "$FIXTURE_RT"\n', {
       mode: 0o755,
     });
     await writeFile(
@@ -318,7 +327,8 @@ done
       env: {
         ...process.env,
         PATH: `${bin}:${process.env.PATH}`,
-        FIXTURE_GCC: gcc,
+        FIXTURE_LUA: lua,
+        FIXTURE_RT: join(rt, 'librt.a'),
         FIXTURE_BUILT: built,
         FIXTURE_FIND: find,
       },
