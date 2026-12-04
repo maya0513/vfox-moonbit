@@ -72,6 +72,14 @@ export const UNIX_REQUIRED = [
 export const WINDOWS_REQUIRED = UNIX_REQUIRED.filter((item) => item !== 'bin/internal/tcc').map(
   (item) => `${item}.exe`,
 );
+export const ADDITIONAL_BINARIES = [
+  'bin/moon-cram',
+  'bin/moon-wasm-opt',
+  'bin/moon_cove_report',
+  'bin/moonc-prove',
+  'bin/mooncake',
+  'bin/moondoc',
+] as const;
 export const CORE_REQUIRED = ['core/moon.mod', 'core/builtin/moon.pkg'] as const;
 export const PLATFORMS: readonly Platform[] = [
   {
@@ -543,6 +551,23 @@ export async function checkInstallers(
   }
 }
 
+export function checkToolchainBinaries(names: ReadonlySet<string>, platform: Platform): void {
+  const executables = new Set<string>(
+    platform.format === 'zip'
+      ? [...UNIX_REQUIRED, ...ADDITIONAL_BINARIES].map((item) => `${item}.exe`)
+      : [...UNIX_REQUIRED, ...ADDITIONAL_BINARIES],
+  );
+  for (const name of names) {
+    if (name === 'bin' || name === 'bin/internal') continue;
+    if (!name.startsWith('bin/')) continue;
+    if (executables.has(name)) continue;
+    if (/^bin\/[^/]+\.wasm$/.test(name)) continue;
+    throw new ManualReviewRequired(
+      `toolchain archive for ${platform.key} contains unrecognized bin entry: ${name}; if this is a new MoonBit tool, add it to the executable lists so its permissions are repaired`,
+    );
+  }
+}
+
 export function coreUrl(version: string, extension: 'tar.gz' | 'zip'): string {
   return `${CDN}/cores/core-${encodeVersion(version)}.${extension}`;
 }
@@ -638,11 +663,12 @@ export async function discover(
         `official checksum mismatch for ${platform.filename}: expected ${expected}, got ${toolchain.sha256}`,
       );
     }
-    await inspectArchive(toolchain.path, platform.format, {
+    const inspection = await inspectArchive(toolchain.path, platform.format, {
       label: platform.key,
       limits,
       required: platform.required,
     });
+    checkToolchainBinaries(inspection.names, platform);
     console.error(`verified ${platform.key} toolchain`);
     const coreFormat = platform.format === 'zip' ? 'zip' : 'tar.gz';
     const core = exactCore[coreFormat];

@@ -5,6 +5,14 @@ local M = {}
 M.__index = M
 
 local REQUIRED_EXECUTABLES = { "moon", "moonc", "moonfmt", "mooninfo", "moonrun", "moon-lsp", "moon-ide" }
+local ADDITIONAL_EXECUTABLES = {
+    "moon-cram",
+    "moon-wasm-opt",
+    "moon_cove_report",
+    "moonc-prove",
+    "mooncake",
+    "moondoc",
+}
 local HELPER_EXECUTABLES = { "moon-lsp", "moon-ide" }
 
 function M.new(dependencies)
@@ -27,6 +35,12 @@ function M:repair_permissions(root, os_name)
     for _, executable in ipairs(REQUIRED_EXECUTABLES) do
         local path = self.runtime.join(os_name, bin, executable)
         self.runtime.run("chmod +x " .. self.runtime.quote_unix(path), self.executor)
+    end
+    for _, executable in ipairs(ADDITIONAL_EXECUTABLES) do
+        local path = self.runtime.join(os_name, bin, executable)
+        if Files.exists(path, self.opener) then
+            self.runtime.run("chmod +x " .. self.runtime.quote_unix(path), self.executor)
+        end
     end
     local tcc = self.runtime.join(os_name, bin, "internal", "tcc")
     self.runtime.run("chmod +x " .. self.runtime.quote_unix(tcc), self.executor)
@@ -163,6 +177,7 @@ function M:bundle(root, os_name)
 end
 
 M.REQUIRED_EXECUTABLES = REQUIRED_EXECUTABLES
+M.ADDITIONAL_EXECUTABLES = ADDITIONAL_EXECUTABLES
 M.HELPER_EXECUTABLES = HELPER_EXECUTABLES
 
 return M

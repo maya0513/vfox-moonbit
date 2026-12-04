@@ -79,6 +79,36 @@ describe("MoonBit toolchain preparation", function()
         end
     end)
 
+    it("repairs permissions for required and present additional executables", function()
+        local root = temp_root()
+        mkdir(root .. "/bin/internal")
+        for _, executable in ipairs(Toolchain.REQUIRED_EXECUTABLES) do
+            write(root .. "/bin/" .. executable, executable)
+        end
+        write(root .. "/bin/internal/tcc", "tcc")
+        write(root .. "/bin/moonc-prove", "moonc-prove")
+        write(root .. "/bin/moondoc", "moondoc")
+
+        local commands = {}
+        local runtime = unix_path_runtime()
+        runtime.run = function(command)
+            commands[#commands + 1] = command
+        end
+        local toolchain = Toolchain.new({ runtime = runtime })
+
+        toolchain:repair_permissions(root, "linux")
+
+        assert.equals(#Toolchain.REQUIRED_EXECUTABLES + 3, #commands)
+        for _, command in ipairs(commands) do
+            assert.is_truthy(command:find("chmod +x ", 1, true))
+        end
+        local joined = table.concat(commands, "\n")
+        assert.is_truthy(joined:find("moonc-prove", 1, true))
+        assert.is_truthy(joined:find("moondoc", 1, true))
+        assert.is_nil(joined:find("moon-cram", 1, true))
+        assert.is_nil(joined:find("mooncake", 1, true))
+    end)
+
     it("reports helper-shim write and atomic-rename failures", function()
         local runtime = {
             join = function(_, ...)

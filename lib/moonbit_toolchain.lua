@@ -15,6 +15,14 @@ local REQUIRED_EXECUTABLES = {
     "moon-lsp",
     "moon-ide",
 }
+local ADDITIONAL_EXECUTABLES = {
+    "moon-cram",
+    "moon-wasm-opt",
+    "moon_cove_report",
+    "moonc-prove",
+    "mooncake",
+    "moondoc",
+}
 
 local HELPER_EXECUTABLES = { "moon-lsp", "moon-ide" }
 local file_exists = Files.exists
@@ -113,6 +121,7 @@ function M:install_core_and_prepare(stage_core, destination, backup, root, versi
 end
 
 M.REQUIRED_EXECUTABLES = REQUIRED_EXECUTABLES
+M.ADDITIONAL_EXECUTABLES = ADDITIONAL_EXECUTABLES
 M.HELPER_EXECUTABLES = HELPER_EXECUTABLES
 M.copy_file = copy_file
 M.file_exists = file_exists
