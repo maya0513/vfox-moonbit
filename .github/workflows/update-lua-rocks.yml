@@ -53,7 +53,7 @@ jobs:
       - name: Install locked Lua lock-generation tools
         env:
           GITHUB_TOKEN: ${{ github.token }}
-        run: mise install --locked node conda:gcc conda:lua conda:luarocks
+        run: mise install --locked node conda:lua conda:luarocks
 
       - name: Refresh compatible Lua rocks
         run: mise run --skip-tools update:lua

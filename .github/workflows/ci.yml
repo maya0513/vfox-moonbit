@@ -132,7 +132,7 @@ jobs:
         with:
           verify-only: "true"
           lock-groups: >-
-            [{"lockfile":"mise.lock","tools":["conda:gcc","conda:lua","conda:luarocks"],"platforms":["linux-x64","linux-arm64"],"verify":"regenerate"},
+            [{"lockfile":"mise.lock","tools":["conda:lua","conda:luarocks"],"platforms":["linux-x64","linux-arm64"],"verify":"regenerate"},
              {"lockfile":"mise.lock","tools":["actionlint","node","pnpm","shellcheck","stylua","vfox","zizmor"],"platforms":["linux-x64","linux-arm64","macos-arm64","windows-x64"],"verify":"regenerate"}]
 
       - name: Synchronize the selected Vite+ dependency graph

@@ -4,8 +4,7 @@ set -euo pipefail
 repository="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 lock_file="$repository/lua-rocks.lock"
 lua_root="$(mise where conda:lua)"
-gcc_root="$(mise where conda:gcc)"
-rt_libdir="${gcc_root}/x86_64-conda-linux-gnu/sysroot/lib64"
+rt_libdir="$(dirname -- "$(cc -print-file-name=librt.a)")"
 rock_command=(luarocks --lua-dir="$lua_root" --lua-version=5.1)
 temporary=""
 
