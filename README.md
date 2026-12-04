@@ -64,6 +64,19 @@ macOS Intel, Windows ARM64 emulation, 32-bit systems, musl/Alpine, and other ope
 
 Native MoonBit targets may require platform-specific tools and libraries, which this plugin does not manage. On Windows, installation uses the Windows PowerShell included with the operating system to handle paths safely.
 
+### Native builds
+
+The `native` target does not produce machine code by itself: `moon` translates MoonBit code to C and links it with a C toolchain installed on the host. Set up a complete system C toolchain so native builds work:
+
+- The C compiler (`cc`) and the archiver (`ar`) must come from the same installation. `moon` looks for `ar` next to `cc`, not on `PATH`.
+- On Ubuntu and other Debian-based systems, install the distribution's build tools:
+
+  ```shell
+  sudo apt install build-essential
+  ```
+
+- A C compiler installed through a version manager (for example, a conda package under mise) may not provide this layout: its `ar` can be missing or carry a target prefix. When `cc` resolves to such a compiler, native builds fail even though the other targets work. Install the C toolchain with the operating system's package manager and leave the remaining tools to version managers.
+
 ## Environment and mutable state
 
 | Value | Behavior |
