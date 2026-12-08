@@ -128,7 +128,7 @@ jobs:
 
       - name: Prepare mise locks and Node toolchain
         id: mise
-        uses: maya0513/renovate-config/.github/actions/mise-pnpm@f13cd490ebf0f4d29c84fd539d8119390c76de3e # main
+        uses: maya0513/renovate-config/.github/actions/mise-pnpm@9a0bbb993eb9e28faaaa1daa61296dc6de678fce # main
         with:
           verify-only: "true"
           lock-groups: >-
@@ -137,13 +137,13 @@ jobs:
 
       - name: Synchronize the selected Vite+ dependency graph
         id: viteplus
-        uses: maya0513/renovate-config/.github/actions/pnpm-viteplus@f13cd490ebf0f4d29c84fd539d8119390c76de3e # main
+        uses: maya0513/renovate-config/.github/actions/pnpm-viteplus@9a0bbb993eb9e28faaaa1daa61296dc6de678fce # main
         with:
           preparation-state: ${{ steps.mise.outputs.state }}
 
       - name: Validate dependency outputs
         id: outputs
-        uses: maya0513/renovate-config/.github/actions/pnpm-outputs@f13cd490ebf0f4d29c84fd539d8119390c76de3e # main
+        uses: maya0513/renovate-config/.github/actions/pnpm-outputs@9a0bbb993eb9e28faaaa1daa61296dc6de678fce # main
         with:
           mise-state: ${{ steps.mise.outputs.state }}
           viteplus-state: ${{ steps.viteplus.outputs.state }}
