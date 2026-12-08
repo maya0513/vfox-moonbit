@@ -7,10 +7,6 @@ minimumReleaseAge: 10080
 minimumReleaseAgeStrict: true
 minimumReleaseAgeIgnoreMissingTime: false
 minimumReleaseAgeExcludePrune: true
-minimumReleaseAgeExclude:
-  # Urgent security fix: GHSA-25mm-r35j-6hgm / CVE-2026-140252 (maya0513/renovate-config#76).
-  - 'tar@8.0.2'
-
 storeDir: .pnpm-store
 
 overrides:
