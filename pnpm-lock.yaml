@@ -206,7 +206,7 @@ importers:
         version: 1.9.1
       tar:
         specifier: ^8.0.0
-        version: 8.0.2
+        version: 8.0.4
       vite-plus:
         specifier: ^1.0.0
         version: 1.8.0(@types/node@26.6.11)(@vitest/coverage-v8@5.1.1)(@vitest/ui@5.1.1)(yaml@2.9.1)
@@ -1095,8 +1095,8 @@ packages:
   std-env@4.3.0:
     resolution: {integrity: sha512-OtU/EgQ1kIm5KwqQpBC6ZEMXrZRui11w8zgfTWp8cdO9B8OaPsbA8bTHO2P+HNo1VlUTGMVBwPhydu6poeXiag==}
 
-  tar@8.0.2:
-    resolution: {integrity: sha512-1keL/dBVXwzliTinVjILeV/qZ2K3NNVFpg4JM1h3REOUJFamSLZmzVbCJXS6mF91//NwSaCbQ0gqmNwzE+ExCA==}
+  tar@8.0.4:
+    resolution: {integrity: sha512-efl2GHJOnqAV5jVrxbM8T3KrLyCAdcwtqF7tJOEJAe1S8rUJSkGrPu6nSZLJP6/KE7U2hDpMcktnKLx3iPwcZQ==}
     engines: {node: '>=22'}
 
   tinybench@6.2.5:
@@ -1819,7 +1819,7 @@ snapshots:
 
   std-env@4.3.0: {}
 
-  tar@8.0.2: {}
+  tar@8.0.4: {}
 
   tinybench@6.2.5: {}
 
