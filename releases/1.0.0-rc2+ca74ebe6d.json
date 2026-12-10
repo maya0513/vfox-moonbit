@@ -1,0 +1,55 @@
+{
+  "platforms": {
+    "darwin-aarch64": {
+      "core": {
+        "format": "tar.gz",
+        "sha256": "34512ac4ba2847b4c372424dd068baf82a862a7c103bedac259f5b977cff8b64",
+        "url": "https://cli.moonbitlang.com/cores/core-1.0.0-rc2%2Bca74ebe6d.tar.gz"
+      },
+      "toolchain": {
+        "format": "tar.gz",
+        "sha256": "2f7c2a55efc04d699ac09421437615aced85bdd404561689cb7f465d597ce0b5",
+        "url": "https://cli.moonbitlang.com/binaries/1.0.0-rc2%2Bca74ebe6d/moonbit-darwin-aarch64.tar.gz"
+      }
+    },
+    "linux-aarch64": {
+      "core": {
+        "format": "tar.gz",
+        "sha256": "34512ac4ba2847b4c372424dd068baf82a862a7c103bedac259f5b977cff8b64",
+        "url": "https://cli.moonbitlang.com/cores/core-1.0.0-rc2%2Bca74ebe6d.tar.gz"
+      },
+      "toolchain": {
+        "format": "tar.gz",
+        "sha256": "ab5b837a6e6fdd2fdea86d096447070e397c5e1c962c9a132d54f57cfebe9883",
+        "url": "https://cli.moonbitlang.com/binaries/1.0.0-rc2%2Bca74ebe6d/moonbit-linux-aarch64.tar.gz"
+      }
+    },
+    "linux-x86_64": {
+      "core": {
+        "format": "tar.gz",
+        "sha256": "34512ac4ba2847b4c372424dd068baf82a862a7c103bedac259f5b977cff8b64",
+        "url": "https://cli.moonbitlang.com/cores/core-1.0.0-rc2%2Bca74ebe6d.tar.gz"
+      },
+      "toolchain": {
+        "format": "tar.gz",
+        "sha256": "bfc70b6806cc3f4bee8a15ef5ead4b74f152982801168cee663de4cc77d2d4ca",
+        "url": "https://cli.moonbitlang.com/binaries/1.0.0-rc2%2Bca74ebe6d/moonbit-linux-x86_64.tar.gz"
+      }
+    },
+    "windows-x86_64": {
+      "core": {
+        "format": "zip",
+        "sha256": "bec6d79ccd6a3c70992c0de346d52f9eb85f068e7ffacc0de62db36bd28fcecf",
+        "url": "https://cli.moonbitlang.com/cores/core-1.0.0-rc2%2Bca74ebe6d.zip"
+      },
+      "toolchain": {
+        "format": "zip",
+        "sha256": "013bff21cc02fe9e88136a7fdc0411bdbe5955e40f6a0cb093643fd3d3d849ae",
+        "url": "https://cli.moonbitlang.com/binaries/1.0.0-rc2%2Bca74ebe6d/moonbit-windows-x86_64.zip"
+      }
+    }
+  },
+  "recipe": 1,
+  "schema": 1,
+  "version": "1.0.0-rc2+ca74ebe6d"
+}
