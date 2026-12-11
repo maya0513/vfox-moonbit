@@ -39,7 +39,7 @@ jobs:
             exit 1
           fi
           while IFS= read -r path; do
-            [[ "$path" == "releases/latest.json" ]] && continue
+            [[ "$path" == "releases/latest.json" || "$path" == "releases/prerelease.json" ]] && continue
             if git cat-file -e "${BASE_SHA}:${path}" 2>/dev/null; then
               echo "Existing exact manifest is immutable: $path" >&2
               exit 1
