@@ -367,3 +367,48 @@ describe('CI tool provisioning', () => {
     expect(workflow.env.MISE_AUTO_INSTALL).toBe('false');
   });
 });
+
+describe('release manifest guard', () => {
+  it('allows pointer updates and new exact manifests but rejects exact manifest edits', async () => {
+    const workflow: unknown = parse(
+      await readFile(join(REPOSITORY, '.github/workflows/ci.yml'), 'utf8'),
+    );
+    assert(isRecord(workflow) && isRecord(workflow.jobs));
+    const quality = workflow.jobs.quality;
+    assert(isRecord(quality) && Array.isArray(quality.steps));
+    const guard = quality.steps.find(
+      (step) => isRecord(step) && step.name === 'Protect immutable exact release manifests',
+    );
+    assert(isRecord(guard) && typeof guard.run === 'string');
+    const guardScript = guard.run;
+
+    const repository = join(temporary, 'repository');
+    await mkdir(join(repository, 'releases'), { recursive: true });
+    await git(repository, ['init', '-b', 'main']);
+    for (const name of ['latest.json', 'prerelease.json', '1.0.0+abc.json']) {
+      await writeFile(join(repository, 'releases', name), '{}\n');
+    }
+    await commit(repository, 'base');
+    const base = await git(repository, ['rev-parse', 'HEAD']);
+    const runGuard = () =>
+      execute('bash', ['-euo', 'pipefail', '-c', guardScript], {
+        cwd: repository,
+        env: { ...environment(), BASE_SHA: base },
+      });
+
+    // Pointer updates plus a new exact manifest are the catalogue bot's normal change.
+    await writeFile(join(repository, 'releases', 'latest.json'), '{"version":"2"}\n');
+    await writeFile(join(repository, 'releases', 'prerelease.json'), '{"version":"3"}\n');
+    await writeFile(join(repository, 'releases', '2.0.0+def.json'), '{}\n');
+    await commit(repository, 'catalogue');
+    await expect(runGuard()).resolves.toBeDefined();
+
+    await writeFile(join(repository, 'releases', '1.0.0+abc.json'), '{"version":"tampered"}\n');
+    await commit(repository, 'tamper');
+    await expect(runGuard()).rejects.toMatchObject({
+      stderr: expect.stringContaining(
+        'Existing exact manifest is immutable: releases/1.0.0+abc.json',
+      ),
+    });
+  });
+});
