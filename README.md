@@ -1,10 +1,10 @@
 # vfox-moonbit
 
-[日本語](README.ja.md)
+English | [日本語](README.ja.md)
 
 This plugin makes the [MoonBit](https://www.moonbitlang.com/) toolchain available through mise (traditional vfox backend) or standalone vfox.
 
-Only `latest` is provided.
+`latest` installs the latest stable release, and every catalogued version can be installed by its exact version.
 
 ## Install
 
@@ -27,15 +27,6 @@ mise install
 moon version
 ```
 
-When a newer prerelease is catalogued, `latest` still installs the latest stable release. To use the prerelease, name its exact version. With mise, list it and install it:
-
-```shell
-mise ls-remote vfox:maya0513/vfox-moonbit --prerelease
-mise install 'vfox:maya0513/vfox-moonbit@<the prerelease version>'
-```
-
-or pin the exact version in `mise.toml`. With standalone vfox, install the prerelease by its exact version as well.
-
 CI uses the latest stable mise.
 
 ### Standalone vfox
@@ -50,6 +41,19 @@ moon version
 ```
 
 CI tests the locked vfox 1.x release; the minimum supported vfox version is 1.0.12.
+
+## Versions
+
+<!-- BEGIN GENERATED VERSIONS: maintained by scripts/update_latest.ts; do not edit -->
+The latest stable release is `0.10.22+124d61d05`, which `latest` installs. The current prerelease is `1.0.0-rc2+ca74ebe6d`. Install it by its exact version:
+
+```shell
+mise install 'vfox:maya0513/vfox-moonbit@1.0.0-rc2+ca74ebe6d'
+vfox install --yes 'moonbit@1.0.0-rc2+ca74ebe6d'
+```
+
+Every catalogued version installs by its exact version: `0.10.11+6ff76a5f9`, `0.10.13+cbb11c36f`, `0.10.14+7d59c7ec9`, `0.10.15+943464bfa`, `0.10.16+b1a0e846e`, `0.10.17+093cb8f9c`, `0.10.17+d971670cd`, `0.10.19+97801ee1b`, `0.10.19+bee578715`, `0.10.20+65efd5b93`, `0.10.21+06da1ed44`, `0.10.22+124d61d05`, `1.0.0-rc1+3c0520448`, `1.0.0-rc2+ca74ebe6d`.
+<!-- END GENERATED VERSIONS -->
 
 ## Supported hosts
 
