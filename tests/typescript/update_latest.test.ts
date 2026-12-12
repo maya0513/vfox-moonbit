@@ -9,6 +9,8 @@ import {
   canonicalJson,
   checkInstallers,
   checkToolchainBinaries,
+  compareVersions,
+  coreIsNewer,
   CDN,
   coreUrl,
   coreVersion,
@@ -28,12 +30,18 @@ import {
   parseChecksum,
   PLATFORMS,
   promote,
+  readCatalogue,
+  README_VERSIONS_BEGIN,
+  README_VERSIONS_END,
+  renderVersionsSection,
   safeLink,
   safeName,
   SupplyChainError,
+  syncReadmeVersions,
   UNIX_REQUIRED,
   validateExact,
   validateLocal,
+  validateReadmeVersions,
   WINDOWS_REQUIRED,
 } from '../../scripts/update_latest.ts';
 import {
@@ -133,11 +141,22 @@ async function writeVendorLock(repository: string): Promise<void> {
   );
 }
 
+async function writeReadmes(repository: string): Promise<void> {
+  for (const file of ['README.md', 'README.ja.md']) {
+    await writeFile(
+      join(repository, file),
+      `# Fixture\n\n${README_VERSIONS_BEGIN}\n${README_VERSIONS_END}\n`,
+    );
+  }
+  await syncReadmeVersions(repository);
+}
+
 async function makeLocalRepository(repository: string): Promise<Record<string, unknown>> {
   await mkdir(join(repository, 'releases'), { recursive: true });
   const exact = validExact();
   await promote(repository, exact);
   await writeVendorLock(repository);
+  await writeReadmes(repository);
   return exact;
 }
 
@@ -1000,5 +1019,185 @@ describe('file comparison and CLI contracts', () => {
         new FakeDownloader(join(temporary, 'current'), fixture.mapping),
       ),
     ).resolves.toBe(0);
+  });
+});
+
+describe('README version sections', () => {
+  it('orders versions by core, prerelease, and build', () => {
+    const ordered = [
+      '0.10.17+093cb8f9c',
+      '0.10.17+d971670cd',
+      '0.10.22+124d61d05',
+      '1.0.0-rc1+3c0520448',
+      '1.0.0-rc1.1+abc',
+      '1.0.0-rc2+ca74ebe6d',
+      '1.0.0+abc',
+    ];
+    expect(ordered.toReversed().toSorted(compareVersions)).toEqual(ordered);
+    expect(compareVersions('1.0.0+abc', '1.0.0+abc')).toBe(0);
+    expect(compareVersions('1.0.0+abc', '1.0.0-rc2+abc')).toBeGreaterThan(0);
+    expect(compareVersions('1.0.0-rc2+abc', '1.0.0+abc')).toBeLessThan(0);
+    expect(compareVersions('1.0.0-rc2+abc', '1.0.0-rc1+abc')).toBeGreaterThan(0);
+    expect(compareVersions('0.10.17+abc', '0.10.18+abc')).toBeLessThan(0);
+    expect(compareVersions('1.0.0-1+abc', '1.0.0-alpha+abc')).toBeLessThan(0);
+    expect(compareVersions('1.0.0-alpha+abc', '1.0.0-1+abc')).toBeGreaterThan(0);
+    expect(compareVersions('1.0.0-rc.2+abc', '1.0.0-rc.10+abc')).toBeLessThan(0);
+    expect(compareVersions('1.0.0-rc+abc', '1.0.0-rc.1+abc')).toBeLessThan(0);
+    expect(compareVersions('1.0.0-rc.1+abc', '1.0.0-rc+abc')).toBeGreaterThan(0);
+    expect(compareVersions('1.0.0-rc1+aaa', '1.0.0-rc1+bbb')).toBeLessThan(0);
+    expect(() => compareVersions('latest', '1.0.0+abc')).toThrow(SupplyChainError);
+    expect(coreIsNewer('1.0.0-rc2+abc', '0.10.22+abc')).toBe(true);
+    expect(coreIsNewer('0.10.22+abc', '1.0.0+abc')).toBe(false);
+    expect(coreIsNewer('1.0.0-rc2+abc', '1.0.0+abc')).toBe(false);
+  });
+
+  it('renders the generated section in both languages', () => {
+    const catalogue = {
+      latest: '0.10.22+124d61d05',
+      prerelease: '1.0.0-rc2+ca74ebe6d',
+      versions: ['0.10.22+124d61d05', '1.0.0-rc2+ca74ebe6d'],
+    };
+    expect(renderVersionsSection('en', catalogue)).toBe(
+      [
+        'The latest stable release is `0.10.22+124d61d05`, which `latest` installs. The current prerelease is `1.0.0-rc2+ca74ebe6d`. Install it by its exact version:',
+        '',
+        '```shell',
+        "mise install 'vfox:maya0513/vfox-moonbit@1.0.0-rc2+ca74ebe6d'",
+        "vfox install --yes 'moonbit@1.0.0-rc2+ca74ebe6d'",
+        '```',
+        '',
+        'Every catalogued version installs by its exact version: `0.10.22+124d61d05`, `1.0.0-rc2+ca74ebe6d`.',
+      ].join('\n'),
+    );
+    expect(renderVersionsSection('ja', catalogue)).toBe(
+      [
+        '最新の安定版は`0.10.22+124d61d05`で、`latest`ではこれがインストールされます。現在のプレリリースは`1.0.0-rc2+ca74ebe6d`です。完全なバージョン番号を指定してインストールします。',
+        '',
+        '```shell',
+        "mise install 'vfox:maya0513/vfox-moonbit@1.0.0-rc2+ca74ebe6d'",
+        "vfox install --yes 'moonbit@1.0.0-rc2+ca74ebe6d'",
+        '```',
+        '',
+        '登録済みのバージョンは次の通りです。いずれも完全なバージョン番号で指定してインストールできます。`0.10.22+124d61d05`、`1.0.0-rc2+ca74ebe6d`。',
+      ].join('\n'),
+    );
+  });
+
+  it('omits the prerelease when absent or no longer newer than stable', () => {
+    const absent = { latest: '1.0.0+abc', prerelease: undefined, versions: ['1.0.0+abc'] };
+    expect(renderVersionsSection('en', absent)).toBe(
+      [
+        'The latest stable release is `1.0.0+abc`, which `latest` installs.',
+        '',
+        'Every catalogued version installs by its exact version: `1.0.0+abc`.',
+      ].join('\n'),
+    );
+    const stale = {
+      latest: '1.0.0+abc',
+      prerelease: '1.0.0-rc2+abc',
+      versions: ['1.0.0-rc2+abc', '1.0.0+abc'],
+    };
+    expect(renderVersionsSection('ja', stale)).toBe(
+      [
+        '最新の安定版は`1.0.0+abc`で、`latest`ではこれがインストールされます。',
+        '',
+        '登録済みのバージョンは次の通りです。いずれも完全なバージョン番号で指定してインストールできます。`1.0.0-rc2+abc`、`1.0.0+abc`。',
+      ].join('\n'),
+    );
+  });
+
+  it('reads the catalogue from pointers and exact manifests', async () => {
+    await makeLocalRepository(temporary);
+    await expect(readCatalogue(temporary)).resolves.toEqual({
+      latest: '0.1.2+abc',
+      prerelease: undefined,
+      versions: ['0.1.2+abc'],
+    });
+    await promote(temporary, validExact(PRERELEASE_VERSION));
+    await expect(readCatalogue(temporary)).resolves.toEqual({
+      latest: '0.1.2+abc',
+      prerelease: PRERELEASE_VERSION,
+      versions: ['0.1.2+abc', PRERELEASE_VERSION],
+    });
+  });
+
+  it('rejects invalid catalogue versions', async () => {
+    await makeLocalRepository(temporary);
+    await writeFile(
+      join(temporary, 'releases', 'latest.json'),
+      canonicalJson({ manifest: 'latest.json', recipe: 1, schema: 1, version: 'latest' }),
+    );
+    await expect(readCatalogue(temporary)).rejects.toThrow(SupplyChainError);
+
+    await makeLocalRepository(temporary);
+    await writeFile(
+      join(temporary, 'releases', 'prerelease.json'),
+      canonicalJson({ manifest: 'x.json', recipe: 1, schema: 1, version: 'x' }),
+    );
+    await expect(readCatalogue(temporary)).rejects.toThrow(SupplyChainError);
+    await rm(join(temporary, 'releases', 'prerelease.json'));
+
+    await makeLocalRepository(temporary);
+    await writeFile(join(temporary, 'releases', 'not-a-version.json'), '{}');
+    await expect(readCatalogue(temporary)).rejects.toThrow(SupplyChainError);
+  });
+
+  it('synchronizes both READMEs and reports drift', async () => {
+    await makeLocalRepository(temporary);
+    await expect(syncReadmeVersions(temporary)).resolves.toBe(false);
+    await expect(validateReadmeVersions(temporary)).resolves.toBeUndefined();
+
+    await promote(temporary, validExact(PRERELEASE_VERSION));
+    await expect(validateReadmeVersions(temporary)).rejects.toThrow('does not match');
+    await expect(syncReadmeVersions(temporary, { dryRun: true })).resolves.toBe(true);
+    await expect(validateReadmeVersions(temporary)).rejects.toThrow('does not match');
+    await expect(syncReadmeVersions(temporary)).resolves.toBe(true);
+    await expect(validateReadmeVersions(temporary)).resolves.toBeUndefined();
+    const readme = await readFile(join(temporary, 'README.md'), 'utf8');
+    expect(readme).toContain(PRERELEASE_VERSION);
+  });
+
+  it('rejects READMEs without exactly one generated section', async () => {
+    await makeLocalRepository(temporary);
+    const path = join(temporary, 'README.md');
+    const valid = await readFile(path, 'utf8');
+    const cases = [
+      valid.replace(`${README_VERSIONS_BEGIN}\n`, ''),
+      valid.replace(`${README_VERSIONS_END}\n`, ''),
+      valid.replace(README_VERSIONS_BEGIN, `${README_VERSIONS_BEGIN}\n${README_VERSIONS_BEGIN}`),
+      valid.replace(README_VERSIONS_END, `${README_VERSIONS_END}\n${README_VERSIONS_END}`),
+      `${README_VERSIONS_END}\n${README_VERSIONS_BEGIN}\n`,
+    ];
+    for (const document of cases) {
+      await writeFile(path, document);
+      await expect(syncReadmeVersions(temporary)).rejects.toThrow(
+        'exactly one generated versions section',
+      );
+      await expect(validateReadmeVersions(temporary)).rejects.toThrow(
+        'exactly one generated versions section',
+      );
+    }
+  });
+
+  it('self-heals a stale README during an otherwise current update', async () => {
+    const fixture = await createReleaseFixture(join(temporary, 'repository'));
+    await makeLocalRepository(fixture.repository);
+    await expect(
+      main(
+        ['--repo', fixture.repository],
+        new FakeDownloader(join(temporary, 'update'), fixture.mapping),
+      ),
+    ).resolves.toBe(0);
+    const path = join(fixture.repository, 'README.md');
+    const synced = await readFile(path, 'utf8');
+    await writeFile(path, synced.replace('0.1.2+abc', '0.0.1+stale'));
+    await expect(main(['--repo', fixture.repository, '--check'])).resolves.toBe(1);
+    await expect(
+      main(
+        ['--repo', fixture.repository],
+        new FakeDownloader(join(temporary, 'heal'), fixture.mapping),
+      ),
+    ).resolves.toBe(0);
+    await expect(readFile(path, 'utf8')).resolves.toBe(synced);
   });
 });

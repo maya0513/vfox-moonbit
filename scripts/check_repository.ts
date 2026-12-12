@@ -13,7 +13,7 @@ import { checkDependencies, checkInstalledVersions } from './lib/dependencies.ts
 
 import { parseMetadata } from './package_plugin.ts';
 import { miseTasks, viteTasks as taskNames } from './check_documentation.ts';
-import { validateLocal } from './update_latest.ts';
+import { validateLocal, validateReadmeVersions } from './update_latest.ts';
 import { compareText, isMain, isRecord } from './lib/common.ts';
 import { EXPECTED_REPOSITORY, OWNER, REPOSITORY } from './lib/project.ts';
 
@@ -154,6 +154,7 @@ export async function checkReleasePolicy(repository: string): Promise<void> {
     }
   }
   await validateLocal(repository);
+  await validateReadmeVersions(repository);
 }
 
 async function matchingFiles(

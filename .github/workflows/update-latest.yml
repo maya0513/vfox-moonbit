@@ -149,18 +149,31 @@ jobs:
         if: steps.discover.outputs.exit_code == '0' && steps.discover.outputs.incomplete != 'true'
         shell: bash
         run: |
+          outside_generated() {
+            awk '
+              $0 == "<!-- BEGIN GENERATED VERSIONS: maintained by scripts/update_latest.ts; do not edit -->" { skip = 1; next }
+              $0 == "<!-- END GENERATED VERSIONS -->" { skip = 0; next }
+              !skip { print }
+            '
+          }
           mapfile -t changed < <({
             git diff --name-only --diff-filter=ACMRTUXBD
             git ls-files --others --exclude-standard
           } | sort -u)
           for path in "${changed[@]}"; do
-            if [[ "$path" != releases/*.json ]]; then
+            if [[ "$path" != releases/*.json && "$path" != README.md && "$path" != README.ja.md ]]; then
               echo "Updater changed forbidden path: $path" >&2
               exit 1
             fi
             if git diff --diff-filter=D --name-only -- "$path" | grep -q .; then
               echo "Updater deleted release metadata: $path" >&2
               exit 1
+            fi
+            if [[ "$path" == README.md || "$path" == README.ja.md ]]; then
+              if ! cmp -s <(git show "HEAD:$path" | outside_generated) <(outside_generated < "$path"); then
+                echo "Updater changed README text outside the generated versions section: $path" >&2
+                exit 1
+              fi
             fi
           done
           if (( ${#changed[@]} > 0 )); then
@@ -268,7 +281,7 @@ jobs:
             remote_tip="$(git rev-parse refs/remotes/updater/latest)"
           fi
           git switch -C "$branch"
-          git add releases
+          git add releases README.md README.ja.md
           git commit -m "$subject"
           if [[ -n "$remote_tip" ]]; then
             git push "$remote" "HEAD:refs/heads/$branch" \
@@ -281,7 +294,7 @@ jobs:
           if [[ -z "$number" ]]; then
             gh pr create --base main --head "$branch" \
               --title "$subject" \
-              --body "Automated promotion after all official artifacts, checksums, archive safety checks, and core/toolchain versions agreed. Changes are restricted to releases/**."
+              --body "Automated promotion after all official artifacts, checksums, archive safety checks, and core/toolchain versions agreed. Changes are restricted to releases/** and the generated version sections of README.md and README.ja.md."
             number="$(gh pr list --head "$branch" --base main --state open --json number --jq '.[0].number')"
           else
             gh pr edit "$number" --title "$subject"

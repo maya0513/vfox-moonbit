@@ -913,6 +913,206 @@ export async function promote(
   return true;
 }
 
+export const README_VERSIONS_BEGIN =
+  '<!-- BEGIN GENERATED VERSIONS: maintained by scripts/update_latest.ts; do not edit -->';
+export const README_VERSIONS_END = '<!-- END GENERATED VERSIONS -->';
+
+const README_FILES = [
+  { file: 'README.md', language: 'en' },
+  { file: 'README.ja.md', language: 'ja' },
+] as const;
+
+interface VersionParts {
+  build: string;
+  core: readonly [number, number, number];
+  prerelease: string | undefined;
+}
+
+function parseVersion(version: string): VersionParts {
+  if (!EXACT_VERSION_RE.test(version)) {
+    throw new SupplyChainError(`invalid MoonBit version: ${JSON.stringify(version)}`);
+  }
+  const plus = version.indexOf('+');
+  const beforeBuild = version.slice(0, plus);
+  const dash = beforeBuild.indexOf('-');
+  const coreParts = (dash === -1 ? beforeBuild : beforeBuild.slice(0, dash)).split('.');
+  return {
+    build: version.slice(plus + 1),
+    core: [Number(coreParts[0]), Number(coreParts[1]), Number(coreParts[2])],
+    prerelease: dash === -1 ? undefined : beforeBuild.slice(dash + 1),
+  };
+}
+
+function compareCore(
+  left: readonly [number, number, number],
+  right: readonly [number, number, number],
+): number {
+  return left[0] - right[0] || left[1] - right[1] || left[2] - right[2];
+}
+
+function comparePrerelease(left: string, right: string): number {
+  const leftIdentifiers = left.split('.');
+  const rightIdentifiers = right.split('.');
+  for (const [index, leftIdentifier] of leftIdentifiers.entries()) {
+    const rightIdentifier = rightIdentifiers[index];
+    if (rightIdentifier === undefined) break;
+    if (leftIdentifier === rightIdentifier) continue;
+    const leftNumeric = /^[0-9]+$/.test(leftIdentifier);
+    const rightNumeric = /^[0-9]+$/.test(rightIdentifier);
+    if (leftNumeric && rightNumeric) return Number(leftIdentifier) - Number(rightIdentifier);
+    if (leftNumeric !== rightNumeric) return leftNumeric ? -1 : 1;
+    return leftIdentifier < rightIdentifier ? -1 : 1;
+  }
+  return leftIdentifiers.length - rightIdentifiers.length;
+}
+
+export function compareVersions(left: string, right: string): number {
+  const leftParts = parseVersion(left);
+  const rightParts = parseVersion(right);
+  const coreDifference = compareCore(leftParts.core, rightParts.core);
+  if (coreDifference !== 0) return coreDifference;
+  if (leftParts.prerelease === undefined || rightParts.prerelease === undefined) {
+    if (leftParts.prerelease !== rightParts.prerelease) {
+      return leftParts.prerelease === undefined ? 1 : -1;
+    }
+  } else {
+    const difference = comparePrerelease(leftParts.prerelease, rightParts.prerelease);
+    if (difference !== 0) return difference;
+  }
+  if (leftParts.build === rightParts.build) return 0;
+  return leftParts.build < rightParts.build ? -1 : 1;
+}
+
+export function coreIsNewer(candidate: string, reference: string): boolean {
+  return compareCore(parseVersion(candidate).core, parseVersion(reference).core) > 0;
+}
+
+export interface Catalogue {
+  latest: string;
+  prerelease: string | undefined;
+  versions: string[];
+}
+
+async function pointerVersion(path: string): Promise<string> {
+  const pointer = await loadJson(path);
+  if (typeof pointer.version !== 'string' || !EXACT_VERSION_RE.test(pointer.version)) {
+    throw new SupplyChainError(`invalid version in ${path}`);
+  }
+  return pointer.version;
+}
+
+export async function readCatalogue(repository: string): Promise<Catalogue> {
+  const releaseDirectory = join(repository, 'releases');
+  const latest = await pointerVersion(join(releaseDirectory, 'latest.json'));
+  let prerelease: string | undefined;
+  const prereleasePath = join(releaseDirectory, 'prerelease.json');
+  try {
+    await stat(prereleasePath);
+    prerelease = await pointerVersion(prereleasePath);
+  } catch (error) {
+    if (!isErrno(error, 'ENOENT')) throw error;
+  }
+  const versions = (await readdir(releaseDirectory))
+    .filter(
+      (name) => name.endsWith('.json') && name !== 'latest.json' && name !== 'prerelease.json',
+    )
+    .map((name) => name.slice(0, -'.json'.length));
+  for (const version of versions) parseVersion(version);
+  return { latest, prerelease, versions: versions.toSorted(compareVersions) };
+}
+
+export function renderVersionsSection(language: 'en' | 'ja', catalogue: Catalogue): string {
+  const listed = catalogue.versions.map((version) => `\`${version}\``);
+  const prerelease =
+    catalogue.prerelease !== undefined && coreIsNewer(catalogue.prerelease, catalogue.latest)
+      ? catalogue.prerelease
+      : undefined;
+  const commands =
+    prerelease === undefined
+      ? []
+      : [
+          '',
+          '```shell',
+          `mise install 'vfox:maya0513/vfox-moonbit@${prerelease}'`,
+          `vfox install --yes 'moonbit@${prerelease}'`,
+          '```',
+        ];
+  if (language === 'ja') {
+    let first = `最新の安定版は\`${catalogue.latest}\`で、\`latest\`ではこれがインストールされます。`;
+    if (prerelease !== undefined) {
+      first += `現在のプレリリースは\`${prerelease}\`です。完全なバージョン番号を指定してインストールします。`;
+    }
+    return [
+      first,
+      ...commands,
+      '',
+      `登録済みのバージョンは次の通りです。いずれも完全なバージョン番号で指定してインストールできます。${listed.join('、')}。`,
+    ].join('\n');
+  }
+  let first = `The latest stable release is \`${catalogue.latest}\`, which \`latest\` installs.`;
+  if (prerelease !== undefined) {
+    first += ` The current prerelease is \`${prerelease}\`. Install it by its exact version:`;
+  }
+  return [
+    first,
+    ...commands,
+    '',
+    `Every catalogued version installs by its exact version: ${listed.join(', ')}.`,
+  ].join('\n');
+}
+
+function replaceGeneratedSection(document: string, section: string, name: string): string {
+  const lines = document.split('\n');
+  const begin = lines.indexOf(README_VERSIONS_BEGIN);
+  const end = lines.indexOf(README_VERSIONS_END);
+  const duplicated =
+    lines.lastIndexOf(README_VERSIONS_BEGIN) !== begin ||
+    lines.lastIndexOf(README_VERSIONS_END) !== end;
+  if (begin === -1 || end === -1 || duplicated || end < begin) {
+    throw new SupplyChainError(`${name} must contain exactly one generated versions section`);
+  }
+  return [...lines.slice(0, begin + 1), section, ...lines.slice(end)].join('\n');
+}
+
+export async function syncReadmeVersions(
+  repository: string,
+  options: { dryRun?: boolean } = {},
+): Promise<boolean> {
+  const catalogue = await readCatalogue(repository);
+  let changed = false;
+  for (const { file, language } of README_FILES) {
+    const path = join(repository, file);
+    const document = await readFile(path, 'utf8');
+    const updated = replaceGeneratedSection(
+      document,
+      renderVersionsSection(language, catalogue),
+      file,
+    );
+    if (updated === document) continue;
+    changed = true;
+    if (options.dryRun === true) continue;
+    const temporary = `${path}.part`;
+    await writeFile(temporary, updated, 'utf8');
+    await rename(temporary, path);
+  }
+  return changed;
+}
+
+export async function validateReadmeVersions(repository: string): Promise<void> {
+  const catalogue = await readCatalogue(repository);
+  for (const { file, language } of README_FILES) {
+    const document = await readFile(join(repository, file), 'utf8');
+    const expected = replaceGeneratedSection(
+      document,
+      renderVersionsSection(language, catalogue),
+      file,
+    );
+    if (expected !== document) {
+      throw new SupplyChainError(`${file} generated versions section does not match the catalogue`);
+    }
+  }
+}
+
 export interface UpdateArguments {
   repository: string;
   check: boolean;
@@ -964,13 +1164,18 @@ export async function main(
   try {
     await validateLocal(argumentsValue.repository);
     if (argumentsValue.check) {
+      await validateReadmeVersions(argumentsValue.repository);
       console.log('checked-in MoonBit manifests and vendor lock are valid');
       return 0;
     }
     const exact = await discover(argumentsValue.repository, downloader);
-    const changed = await promote(argumentsValue.repository, exact, {
+    const promoted = await promote(argumentsValue.repository, exact, {
       dryRun: argumentsValue.dryRun,
     });
+    const synced = await syncReadmeVersions(argumentsValue.repository, {
+      dryRun: argumentsValue.dryRun,
+    });
+    const changed = promoted || synced;
     const state =
       argumentsValue.dryRun && changed ? 'would update' : changed ? 'updated' : 'already current';
     console.log(`MoonBit ${exact.version}: ${state}`);
