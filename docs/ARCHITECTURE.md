@@ -1,5 +1,7 @@
 # Architecture
 
+English | [日本語](ARCHITECTURE.ja.md)
+
 This document describes the guarantees enforced by the current tests and implementation. When changing the design, define the specification through tests first, bring the implementation into alignment, then reflect the result here.
 
 ## Public contract
@@ -69,7 +71,7 @@ After retrieving artifacts for every platform, it checks `latest` again and veri
 | Installer, layout, version schema change, or a new major version detected | Require manual review | `2` |
 | Any other error | Fail the run | `1` |
 
-The scheduled GitHub Actions workflow runs once a day. It uses a GitHub App token to create a PR limited to `releases/**`, then enables auto-merge after required CI passes. It never pushes directly to `main` and rejects changes to an existing exact manifest.
+The scheduled GitHub Actions workflow runs once a day. It uses a GitHub App token to create a PR limited to `releases/**` and the generated version sections of the READMEs, then enables auto-merge after required CI passes. It never pushes directly to `main` and rejects changes to an existing exact manifest.
 
 ## Development and maintenance tools
 

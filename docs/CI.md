@@ -1,5 +1,7 @@
 # CI and automation
 
+English | [日本語](CI.ja.md)
+
 This document describes the GitHub Actions that validate pull requests, perform scheduled updates, and publish plugin releases, together with the equivalent local checks. Workflow definitions live in [`.github/workflows`](../.github/workflows), while [`vite.tasks.ts`](../vite.tasks.ts) defines task dependencies and caching.
 
 ## Local verification
@@ -102,7 +104,7 @@ A cache hit affects only performance. Without a cache, the same checks can be co
 | Installer, recipe, layout, version schema, or major version changes | Records the finding on `automation/moonbit-manual-review` and creates a manual-review PR and issue |
 | Three consecutive workflow failures | Creates one deduplicated incident issue |
 
-A normal updater PR may change only `releases/*.json`. The workflow allowlist rejects deletion of existing release metadata and changes to any other path. The updater never pushes directly to `main`, and a manual-review PR is never auto-merged.
+A normal updater PR may change only `releases/*.json` and the generated version sections of `README.md` and `README.ja.md`. The workflow allowlist rejects deletion of existing release metadata, changes to any other path, and README changes outside the generated sections. CI also verifies that the generated sections match the catalogue. The updater never pushes directly to `main`, and a manual-review PR is never auto-merged.
 
 ## Updating development tools and dependencies
 
