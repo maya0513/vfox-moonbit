@@ -412,3 +412,85 @@ describe('release manifest guard', () => {
     });
   });
 });
+
+async function allowlistScript(): Promise<string> {
+  const workflow: unknown = parse(
+    await readFile(join(REPOSITORY, '.github/workflows/update-latest.yml'), 'utf8'),
+  );
+  assert(isRecord(workflow) && isRecord(workflow.jobs));
+  const update = workflow.jobs.update;
+  assert(isRecord(update) && Array.isArray(update.steps));
+  const step = update.steps.find(
+    (candidate) => isRecord(candidate) && candidate.name === 'Enforce bot diff allowlist',
+  );
+  assert(isRecord(step) && typeof step.run === 'string');
+  return step.run;
+}
+
+async function fixtureRepository(name: string): Promise<string> {
+  const repository = join(temporary, name);
+  await mkdir(join(repository, 'releases'), { recursive: true });
+  await git(repository, ['init', '-b', 'main']);
+  await writeFile(join(repository, 'releases', 'latest.json'), '{}\n');
+  for (const file of ['README.md', 'README.ja.md']) {
+    await writeFile(
+      join(repository, file),
+      [
+        '# Fixture',
+        '',
+        '<!-- BEGIN GENERATED VERSIONS: maintained by scripts/update_latest.ts; do not edit -->',
+        'old',
+        '<!-- END GENERATED VERSIONS -->',
+        '',
+      ].join('\n'),
+    );
+  }
+  await commit(repository, 'base');
+  return repository;
+}
+
+async function runAllowlist(repository: string): Promise<string> {
+  const output = join(temporary, 'github-output');
+  await writeFile(output, '');
+  await execute('bash', ['-euo', 'pipefail', '-c', await allowlistScript()], {
+    cwd: repository,
+    env: { ...environment(), GITHUB_OUTPUT: output },
+  });
+  return readFile(output, 'utf8');
+}
+
+describe('updater bot diff allowlist', () => {
+  it('accepts catalogue and generated-section changes only', async () => {
+    const unchanged = await fixtureRepository('unchanged');
+    await expect(runAllowlist(unchanged)).resolves.toBe('changed=false\n');
+
+    const updated = await fixtureRepository('updated');
+    await writeFile(join(updated, 'releases', 'latest.json'), '{"version":"2"}\n');
+    const readme = await readFile(join(updated, 'README.md'), 'utf8');
+    await writeFile(join(updated, 'README.md'), readme.replace('old', 'new'));
+    await expect(runAllowlist(updated)).resolves.toBe('changed=true\n');
+  });
+
+  it('rejects README changes outside the generated section', async () => {
+    const repository = await fixtureRepository('outside');
+    const readme = await readFile(join(repository, 'README.ja.md'), 'utf8');
+    await writeFile(join(repository, 'README.ja.md'), readme.replace('# Fixture', '# Changed'));
+    await expect(runAllowlist(repository)).rejects.toMatchObject({
+      stderr: expect.stringContaining('outside the generated versions section'),
+    });
+  });
+
+  it('rejects forbidden paths and deletions', async () => {
+    const forbidden = await fixtureRepository('forbidden');
+    await writeFile(join(forbidden, 'lib.lua'), 'return {}\n');
+    await expect(runAllowlist(forbidden)).rejects.toMatchObject({
+      stderr: expect.stringContaining('Updater changed forbidden path: lib.lua'),
+    });
+
+    const deleted = await fixtureRepository('deleted');
+    await rm(join(deleted, 'releases', 'latest.json'));
+    await expect(runAllowlist(deleted)).rejects.toMatchObject({
+      stderr: expect.stringContaining('Updater deleted release metadata: releases/latest.json'),
+    });
+  });
+});

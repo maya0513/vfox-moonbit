@@ -27,6 +27,9 @@ import {
   encodeVersion,
   PLATFORMS,
   promote,
+  README_VERSIONS_BEGIN,
+  README_VERSIONS_END,
+  syncReadmeVersions,
 } from '../../scripts/update_latest.ts';
 import { copyReleaseSource, REPOSITORY, sha256 } from './fixtures.ts';
 
@@ -72,6 +75,13 @@ async function makeReleaseRepository(root: string): Promise<void> {
     join(root, 'vendor-lock.json'),
     canonicalJson({ pure_lua_SHA: { file: 'sha.lua', sha256: sha256(vendorBytes) }, schema: 1 }),
   );
+  for (const file of ['README.md', 'README.ja.md']) {
+    await writeFile(
+      join(root, file),
+      `# Fixture\n\n${README_VERSIONS_BEGIN}\n${README_VERSIONS_END}\n`,
+    );
+  }
+  await syncReadmeVersions(root);
 }
 
 async function makeWorkflow(root: string, name: string, text: string): Promise<string> {
