@@ -986,22 +986,32 @@ export function renderVersionsSection(language: 'en' | 'ja', catalogue: Catalogu
     catalogue.prerelease !== undefined && coreIsNewer(catalogue.prerelease, catalogue.latest)
       ? catalogue.prerelease
       : undefined;
-  const commands =
-    prerelease === undefined
-      ? []
-      : ['', '```shell', `mise install 'vfox:maya0513/vfox-moonbit@${prerelease}'`, '```'];
   if (language === 'ja') {
-    let first = `最新の安定版は\`${catalogue.latest}\`で、\`latest\`ではこれがインストールされます。`;
-    if (prerelease !== undefined) {
-      first += `現在のプレリリースは\`${prerelease}\`です。完全なバージョン番号を指定してインストールします。`;
-    }
-    return [first, ...commands].join('\n');
+    const stable = `最新の安定版は\`${catalogue.latest}\`で、\`latest\`ではこれがインストールされます。`;
+    if (prerelease === undefined) return stable;
+    const core = parseVersion(prerelease).core.join('.');
+    return [
+      `現在のプレリリースは\`${prerelease}\`で、MoonBit ${core}のプレビューです。完全なバージョン番号を指定してインストールします。`,
+      '',
+      '```shell',
+      `mise install 'vfox:maya0513/vfox-moonbit@${prerelease}'`,
+      '```',
+      '',
+      stable,
+    ].join('\n');
   }
-  let first = `The latest stable release is \`${catalogue.latest}\`, which \`latest\` installs.`;
-  if (prerelease !== undefined) {
-    first += ` The current prerelease is \`${prerelease}\`. Install it by its exact version:`;
-  }
-  return [first, ...commands].join('\n');
+  const stable = `The latest stable release is \`${catalogue.latest}\`, which \`latest\` installs.`;
+  if (prerelease === undefined) return stable;
+  const core = parseVersion(prerelease).core.join('.');
+  return [
+    `The current prerelease is \`${prerelease}\`, a preview of MoonBit ${core}. Install it by its exact version:`,
+    '',
+    '```shell',
+    `mise install 'vfox:maya0513/vfox-moonbit@${prerelease}'`,
+    '```',
+    '',
+    stable,
+  ].join('\n');
 }
 
 function replaceGeneratedSection(document: string, section: string, name: string): string {
