@@ -2,30 +2,26 @@
 
 English | [日本語](README.ja.md)
 
-This plugin makes the [MoonBit](https://www.moonbitlang.com/) toolchain available through mise (traditional vfox backend). Every catalogued version can be installed by its exact version.
+This plugin makes the [MoonBit](https://www.moonbitlang.com/) toolchain available through mise (traditional vfox backend).
 
-## Versions
+## Install
 
 <!-- BEGIN GENERATED VERSIONS: maintained by scripts/update_latest.ts; do not edit -->
-The current prerelease is `1.0.0-rc2+ca74ebe6d`, a preview of MoonBit 1.0.0. Install it by its exact version:
+MoonBit 1.0.0 is available as a prerelease, `1.0.0-rc2+ca74ebe6d`. Install it by its exact version:
 
 ```shell
 mise install 'vfox:maya0513/vfox-moonbit@1.0.0-rc2+ca74ebe6d'
 ```
 
-The latest stable release is `0.10.22+124d61d05`, which `latest` installs.
+The latest stable release is `0.10.22+124d61d05`, installed as `latest`:
 <!-- END GENERATED VERSIONS -->
-
-## Install
-
-### mise
 
 ```shell
 mise use 'vfox:maya0513/vfox-moonbit@latest'
 moon version
 ```
 
-Alternatively, add the following configuration to the project's `mise.toml`, then install the toolchain:
+Or declare the tool in the project's `mise.toml` and install from there:
 
 ```toml
 [tools]
@@ -37,24 +33,22 @@ mise install
 moon version
 ```
 
-CI uses the latest stable mise.
+Every catalogued version installs by its exact version, so a project can pin a specific release in `mise.toml` instead of `latest`.
+
+CI runs the latest stable mise.
 
 ## Supported hosts
 
-| Host | Toolchain | Core |
-| --- | --- | --- |
-| Linux x86_64, glibc | `tar.gz` | `tar.gz` |
-| Linux arm64, glibc | `tar.gz` | `tar.gz` |
-| macOS arm64 | `tar.gz` | `tar.gz` |
-| Windows x86_64 | `zip` | `zip` |
+- Linux x86_64 (glibc)
+- Linux arm64 (glibc)
+- macOS arm64 (Apple Silicon)
+- Windows x86_64
 
-macOS Intel, Windows ARM64 emulation, 32-bit systems, musl/Alpine, and other operating systems are rejected. NixOS is best-effort when the official glibc-linked ELF files can run, for example through `nix-ld`.
+macOS Intel, Windows ARM64, 32-bit systems, and musl/Alpine Linux are not supported. NixOS works on a best-effort basis when the official glibc-linked ELF files can run, for example through `nix-ld`.
 
-Native MoonBit targets may require platform-specific tools and libraries, which this plugin does not manage. On Windows, installation uses the Windows PowerShell included with the operating system to handle paths safely.
+## Native builds
 
-### Native builds
-
-The `native` target does not produce machine code by itself: `moon` translates MoonBit code to C and links it with a C toolchain installed on the host. Set up a complete system C toolchain so native builds work:
+The `native` target does not produce machine code by itself: `moon` translates MoonBit code to C and links it with a C toolchain installed on the host, and native targets may require further platform-specific tools and libraries, which this plugin does not manage. Set up a complete system C toolchain so native builds work:
 
 - The C compiler (`cc`) and the archiver (`ar`) must come from the same installation. `moon` looks for `ar` next to `cc`, not on `PATH`.
 - On Ubuntu and other Debian-based systems, install the distribution's build tools:
@@ -65,9 +59,9 @@ The `native` target does not produce machine code by itself: `moon` translates M
 
 - A C compiler installed through a version manager (for example, a conda package under mise) may not provide this layout: its `ar` can be missing or carry a target prefix. When `cc` resolves to such a compiler, native builds fail even though the other targets work. Install the C toolchain with the operating system's package manager and leave the remaining tools to version managers.
 
-## Environment and mutable state
+## Environment variables
 
-| Value | Behavior |
+| Variable | Behavior |
 | --- | --- |
 | `PATH` | Prepends the selected installation's `shims` and `bin` directories. |
 | `MOON_TOOLCHAIN_ROOT` | Points to the immutable selected toolchain and core. |
@@ -75,9 +69,9 @@ The `native` target does not produce machine code by itself: `moon` translates M
 
 The current `moon-lsp` and `moon-ide` binaries also consult `MOON_HOME` to locate core, so compatibility shims override it only within those processes. Core bundling also uses an isolated temporary value. Credentials, the package index, and caches remain in the normal `MOON_HOME` (usually `~/.moon`) and persist across toolchain updates.
 
-## Freshness and cache
+## Updates
 
-The updater checks once a day and promotes only releases that are complete and consistent across all supported platforms, so a new upstream release normally becomes available within about a day plus CI time.
+New MoonBit releases become available through this plugin after automated checks confirm they are complete and consistent across all supported platforms. The check runs once a day, so a new upstream release normally appears within about a day plus CI time.
 
 Refresh the mise cache if the latest release is unavailable:
 
