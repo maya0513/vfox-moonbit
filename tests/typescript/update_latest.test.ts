@@ -1035,24 +1035,24 @@ describe('README version sections', () => {
     const catalogue = { latest: '0.10.22+124d61d05', prerelease: '1.0.0-rc2+ca74ebe6d' };
     expect(renderVersionsSection('en', catalogue)).toBe(
       [
-        'The current prerelease is `1.0.0-rc2+ca74ebe6d`, a preview of MoonBit 1.0.0. Install it by its exact version:',
+        'MoonBit 1.0.0 is available as a prerelease, `1.0.0-rc2+ca74ebe6d`. Install it by its exact version:',
         '',
         '```shell',
         "mise install 'vfox:maya0513/vfox-moonbit@1.0.0-rc2+ca74ebe6d'",
         '```',
         '',
-        'The latest stable release is `0.10.22+124d61d05`, which `latest` installs.',
+        'The latest stable release is `0.10.22+124d61d05`, installed as `latest`:',
       ].join('\n'),
     );
     expect(renderVersionsSection('ja', catalogue)).toBe(
       [
-        '現在のプレリリースは`1.0.0-rc2+ca74ebe6d`で、MoonBit 1.0.0のプレビューです。完全なバージョン番号を指定してインストールします。',
+        'MoonBit 1.0.0のプレリリース、`1.0.0-rc2+ca74ebe6d`を利用できます。完全なバージョン番号を指定してインストールします。',
         '',
         '```shell',
         "mise install 'vfox:maya0513/vfox-moonbit@1.0.0-rc2+ca74ebe6d'",
         '```',
         '',
-        '最新の安定版は`0.10.22+124d61d05`で、`latest`ではこれがインストールされます。',
+        '最新の安定版は`0.10.22+124d61d05`で、`latest`でインストールできます。',
       ].join('\n'),
     );
   });
@@ -1060,11 +1060,11 @@ describe('README version sections', () => {
   it('omits the prerelease when absent or no longer newer than stable', () => {
     const absent = { latest: '1.0.0+abc', prerelease: undefined };
     expect(renderVersionsSection('en', absent)).toBe(
-      'The latest stable release is `1.0.0+abc`, which `latest` installs.',
+      'The latest stable release is `1.0.0+abc`, installed as `latest`:',
     );
     const stale = { latest: '1.0.0+abc', prerelease: '1.0.0-rc2+abc' };
     expect(renderVersionsSection('ja', stale)).toBe(
-      '最新の安定版は`1.0.0+abc`で、`latest`ではこれがインストールされます。',
+      '最新の安定版は`1.0.0+abc`で、`latest`でインストールできます。',
     );
   });
 

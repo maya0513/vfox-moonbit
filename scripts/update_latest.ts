@@ -987,11 +987,11 @@ export function renderVersionsSection(language: 'en' | 'ja', catalogue: Catalogu
       ? catalogue.prerelease
       : undefined;
   if (language === 'ja') {
-    const stable = `最新の安定版は\`${catalogue.latest}\`で、\`latest\`ではこれがインストールされます。`;
+    const stable = `最新の安定版は\`${catalogue.latest}\`で、\`latest\`でインストールできます。`;
     if (prerelease === undefined) return stable;
     const core = parseVersion(prerelease).core.join('.');
     return [
-      `現在のプレリリースは\`${prerelease}\`で、MoonBit ${core}のプレビューです。完全なバージョン番号を指定してインストールします。`,
+      `MoonBit ${core}のプレリリース、\`${prerelease}\`を利用できます。完全なバージョン番号を指定してインストールします。`,
       '',
       '```shell',
       `mise install 'vfox:maya0513/vfox-moonbit@${prerelease}'`,
@@ -1000,11 +1000,11 @@ export function renderVersionsSection(language: 'en' | 'ja', catalogue: Catalogu
       stable,
     ].join('\n');
   }
-  const stable = `The latest stable release is \`${catalogue.latest}\`, which \`latest\` installs.`;
+  const stable = `The latest stable release is \`${catalogue.latest}\`, installed as \`latest\`:`;
   if (prerelease === undefined) return stable;
   const core = parseVersion(prerelease).core.join('.');
   return [
-    `The current prerelease is \`${prerelease}\`, a preview of MoonBit ${core}. Install it by its exact version:`,
+    `MoonBit ${core} is available as a prerelease, \`${prerelease}\`. Install it by its exact version:`,
     '',
     '```shell',
     `mise install 'vfox:maya0513/vfox-moonbit@${prerelease}'`,
