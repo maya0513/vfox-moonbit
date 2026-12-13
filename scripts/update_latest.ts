@@ -950,39 +950,6 @@ function compareCore(
   return left[0] - right[0] || left[1] - right[1] || left[2] - right[2];
 }
 
-function comparePrerelease(left: string, right: string): number {
-  const leftIdentifiers = left.split('.');
-  const rightIdentifiers = right.split('.');
-  for (const [index, leftIdentifier] of leftIdentifiers.entries()) {
-    const rightIdentifier = rightIdentifiers[index];
-    if (rightIdentifier === undefined) break;
-    if (leftIdentifier === rightIdentifier) continue;
-    const leftNumeric = /^[0-9]+$/.test(leftIdentifier);
-    const rightNumeric = /^[0-9]+$/.test(rightIdentifier);
-    if (leftNumeric && rightNumeric) return Number(leftIdentifier) - Number(rightIdentifier);
-    if (leftNumeric !== rightNumeric) return leftNumeric ? -1 : 1;
-    return leftIdentifier < rightIdentifier ? -1 : 1;
-  }
-  return leftIdentifiers.length - rightIdentifiers.length;
-}
-
-export function compareVersions(left: string, right: string): number {
-  const leftParts = parseVersion(left);
-  const rightParts = parseVersion(right);
-  const coreDifference = compareCore(leftParts.core, rightParts.core);
-  if (coreDifference !== 0) return coreDifference;
-  if (leftParts.prerelease === undefined || rightParts.prerelease === undefined) {
-    if (leftParts.prerelease !== rightParts.prerelease) {
-      return leftParts.prerelease === undefined ? 1 : -1;
-    }
-  } else {
-    const difference = comparePrerelease(leftParts.prerelease, rightParts.prerelease);
-    if (difference !== 0) return difference;
-  }
-  if (leftParts.build === rightParts.build) return 0;
-  return leftParts.build < rightParts.build ? -1 : 1;
-}
-
 export function coreIsNewer(candidate: string, reference: string): boolean {
   return compareCore(parseVersion(candidate).core, parseVersion(reference).core) > 0;
 }
@@ -990,7 +957,6 @@ export function coreIsNewer(candidate: string, reference: string): boolean {
 export interface Catalogue {
   latest: string;
   prerelease: string | undefined;
-  versions: string[];
 }
 
 async function pointerVersion(path: string): Promise<string> {
@@ -1012,17 +978,10 @@ export async function readCatalogue(repository: string): Promise<Catalogue> {
   } catch (error) {
     if (!isErrno(error, 'ENOENT')) throw error;
   }
-  const versions = (await readdir(releaseDirectory))
-    .filter(
-      (name) => name.endsWith('.json') && name !== 'latest.json' && name !== 'prerelease.json',
-    )
-    .map((name) => name.slice(0, -'.json'.length));
-  for (const version of versions) parseVersion(version);
-  return { latest, prerelease, versions: versions.toSorted(compareVersions) };
+  return { latest, prerelease };
 }
 
 export function renderVersionsSection(language: 'en' | 'ja', catalogue: Catalogue): string {
-  const listed = catalogue.versions.map((version) => `\`${version}\``);
   const prerelease =
     catalogue.prerelease !== undefined && coreIsNewer(catalogue.prerelease, catalogue.latest)
       ? catalogue.prerelease
@@ -1030,35 +989,19 @@ export function renderVersionsSection(language: 'en' | 'ja', catalogue: Catalogu
   const commands =
     prerelease === undefined
       ? []
-      : [
-          '',
-          '```shell',
-          `mise install 'vfox:maya0513/vfox-moonbit@${prerelease}'`,
-          `vfox install --yes 'moonbit@${prerelease}'`,
-          '```',
-        ];
+      : ['', '```shell', `mise install 'vfox:maya0513/vfox-moonbit@${prerelease}'`, '```'];
   if (language === 'ja') {
     let first = `最新の安定版は\`${catalogue.latest}\`で、\`latest\`ではこれがインストールされます。`;
     if (prerelease !== undefined) {
       first += `現在のプレリリースは\`${prerelease}\`です。完全なバージョン番号を指定してインストールします。`;
     }
-    return [
-      first,
-      ...commands,
-      '',
-      `登録済みのバージョンは次の通りです。いずれも完全なバージョン番号で指定してインストールできます。${listed.join('、')}。`,
-    ].join('\n');
+    return [first, ...commands].join('\n');
   }
   let first = `The latest stable release is \`${catalogue.latest}\`, which \`latest\` installs.`;
   if (prerelease !== undefined) {
     first += ` The current prerelease is \`${prerelease}\`. Install it by its exact version:`;
   }
-  return [
-    first,
-    ...commands,
-    '',
-    `Every catalogued version installs by its exact version: ${listed.join(', ')}.`,
-  ].join('\n');
+  return [first, ...commands].join('\n');
 }
 
 function replaceGeneratedSection(document: string, section: string, name: string): string {

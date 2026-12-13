@@ -15,10 +15,8 @@ import {
 } from '../../scripts/check_documentation.ts';
 import * as common from '../../scripts/lib/common.ts';
 
-const VERSION = '0.1.3';
 const PROJECT_TOOL_SPEC = "mise use 'vfox:maya0513/vfox-moonbit@latest'";
 const PROJECT_CONFIG_SPEC = '"vfox:maya0513/vfox-moonbit" = "latest"';
-const RELEASE_URL = `https://github.com/maya0513/vfox-moonbit/releases/download/v${VERSION}/vfox-moonbit-${VERSION}.zip`;
 const OVERLAY_REVISION = '3adbe60dcc6c4ee0e862173bb83418ee747d1784';
 let temporary: string;
 
@@ -28,7 +26,7 @@ async function write(path: string, content: string): Promise<void> {
 }
 
 function readme(extra = ''): string {
-  return `${PROJECT_TOOL_SPEC}\nmoon version\n${PROJECT_CONFIG_SPEC}\nmise install\nmoon version\n${RELEASE_URL}\nvfox 1.x\nMOON_TOOLCHAIN_ROOT\nMOON_HOME\n${extra}`;
+  return `${PROJECT_TOOL_SPEC}\nmoon version\n${PROJECT_CONFIG_SPEC}\nmise install\nmoon version\nMOON_TOOLCHAIN_ROOT\nMOON_HOME\n${extra}`;
 }
 
 function ciDocument(language: 'en' | 'ja' = 'en'): string {
@@ -56,19 +54,6 @@ function ciDocument(language: 'en' | 'ja' = 'en'): string {
 async function fixture(): Promise<void> {
   await mkdir(join(temporary, 'docs'), { recursive: true });
   await Promise.all([
-    write(
-      join(temporary, 'metadata.lua'),
-      [
-        'PLUGIN = {}',
-        'PLUGIN.name = "moonbit"',
-        `PLUGIN.version = "${VERSION}"`,
-        'PLUGIN.homepage = "https://github.com/maya0513/vfox-moonbit"',
-        'PLUGIN.license = "MIT"',
-        'PLUGIN.description = "test"',
-        'PLUGIN.minRuntimeVersion = "1.0.12"',
-        'PLUGIN.manifestUrl = "https://github.com/maya0513/vfox-moonbit/releases/download/manifest/manifest.json"',
-      ].join('\n'),
-    ),
     write(join(temporary, 'mise.toml'), 'vfox = "1.0.12"\n[tasks.bootstrap]\nrun = "true"\n'),
     write(
       join(temporary, 'vite.tasks.ts'),
@@ -116,14 +101,6 @@ describe('documentation checker', () => {
         '[local](docs/a.md#anchor) [angle](<docs/with space.md>) [web](https://example.com) [hash](#x)',
       ),
     ).toEqual(['docs/a.md', 'docs/with space.md']);
-  });
-
-  it('accepts the configured major vfox series', async () => {
-    await write(join(temporary, 'mise.toml'), 'vfox = "1"\n');
-    for (const name of ['README.md', 'README.ja.md']) {
-      await write(join(temporary, name), readme().replace('vfox 1.0.12', 'vfox 1.x'));
-    }
-    await expect(validateDocumentation(temporary)).resolves.toBeUndefined();
   });
 
   it('runs the process entrypoint using the default repository', async () => {
@@ -216,8 +193,8 @@ describe('documentation checker', () => {
   });
 
   it('rejects malformed source configuration and arguments', async () => {
-    await write(join(temporary, 'mise.toml'), '[tasks.ci]\nrun = "true"\n');
-    await expect(validateDocumentation(temporary)).rejects.toThrow('vfox version');
+    await rm(join(temporary, 'docs', 'CI.md'));
+    await expect(validateDocumentation(temporary)).rejects.toThrow('ENOENT');
     expect(() => parseArguments(['--repo'])).toThrow('usage');
     expect(() => parseArguments(['--unknown', temporary])).toThrow('usage');
     await expect(main(['--unknown'])).resolves.toBe(1);

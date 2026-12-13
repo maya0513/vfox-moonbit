@@ -2,7 +2,7 @@
 
 [English](README.md) | 日本語
 
-[MoonBit](https://www.moonbitlang.com/) toolchainをmise(traditional vfox backend) またはstandalone vfoxから利用するためのプラグインです。
+[MoonBit](https://www.moonbitlang.com/) toolchainをmise(traditional vfox backend)から利用するためのプラグインです。
 
 `latest`では最新の安定版がインストールされます。登録済みのバージョンは、完全なバージョン番号を指定してインストールすることもできます。
 
@@ -29,19 +29,6 @@ moon version
 
 CIでは最新の安定版miseを使用します。
 
-### standalone vfox
-
-GitHub Releaseからプラグインを追加します。
-
-```shell
-vfox add --source https://github.com/maya0513/vfox-moonbit/releases/download/v1.0.0/vfox-moonbit-1.0.0.zip moonbit
-vfox install --yes moonbit@latest
-vfox use moonbit@latest
-moon version
-```
-
-CIではロック済みのvfox 1.xを確認します。対応するvfoxの最低バージョンは1.0.12です。
-
 ## バージョン
 
 <!-- BEGIN GENERATED VERSIONS: maintained by scripts/update_latest.ts; do not edit -->
@@ -49,10 +36,7 @@ CIではロック済みのvfox 1.xを確認します。対応するvfoxの最低
 
 ```shell
 mise install 'vfox:maya0513/vfox-moonbit@1.0.0-rc2+ca74ebe6d'
-vfox install --yes 'moonbit@1.0.0-rc2+ca74ebe6d'
 ```
-
-登録済みのバージョンは次の通りです。いずれも完全なバージョン番号で指定してインストールできます。`0.10.11+6ff76a5f9`、`0.10.13+cbb11c36f`、`0.10.14+7d59c7ec9`、`0.10.15+943464bfa`、`0.10.16+b1a0e846e`、`0.10.17+093cb8f9c`、`0.10.17+d971670cd`、`0.10.19+97801ee1b`、`0.10.19+bee578715`、`0.10.20+65efd5b93`、`0.10.21+06da1ed44`、`0.10.22+124d61d05`、`1.0.0-rc1+3c0520448`、`1.0.0-rc2+ca74ebe6d`。
 <!-- END GENERATED VERSIONS -->
 
 ## 対応host
@@ -93,15 +77,12 @@ MoonBitのnative targetが必要とするplatform固有のtoolやlibraryは管�
 
 ## 最新版とcache
 
-updaterは1日1回確認し、全対応platformで完全かつ整合するreleaseだけを昇格します。vfoxのAvailable cacheは最大12時間なので、upstream公開完了から通常最大約36時間とCI時間が反映目標です。
+updaterは1日1回確認し、全対応platformで完全かつ整合するreleaseだけを昇格します。upstreamの新しいreleaseは、通常1日程度とCI時間で利用可能になります。
 
-最新版が見つからない場合はcacheを更新できます。
+最新版が見つからない場合は、miseのcacheを更新してください。
 
 ```shell
 mise cache clear
-vfox config cache.availableHookDuration 0
-vfox search moonbit
-vfox config cache.availableHookDuration 12h
 ```
 
 ## License
