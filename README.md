@@ -2,7 +2,7 @@
 
 English | [日本語](README.ja.md)
 
-This plugin makes the [MoonBit](https://www.moonbitlang.com/) toolchain available through mise (traditional vfox backend) or standalone vfox.
+This plugin makes the [MoonBit](https://www.moonbitlang.com/) toolchain available through mise (traditional vfox backend).
 
 `latest` installs the latest stable release, and every catalogued version can be installed by its exact version.
 
@@ -29,19 +29,6 @@ moon version
 
 CI uses the latest stable mise.
 
-### Standalone vfox
-
-Add the plugin from its GitHub Release:
-
-```shell
-vfox add --source https://github.com/maya0513/vfox-moonbit/releases/download/v1.0.0/vfox-moonbit-1.0.0.zip moonbit
-vfox install --yes moonbit@latest
-vfox use moonbit@latest
-moon version
-```
-
-CI tests the locked vfox 1.x release; the minimum supported vfox version is 1.0.12.
-
 ## Versions
 
 <!-- BEGIN GENERATED VERSIONS: maintained by scripts/update_latest.ts; do not edit -->
@@ -49,10 +36,7 @@ The latest stable release is `0.10.22+124d61d05`, which `latest` installs. The c
 
 ```shell
 mise install 'vfox:maya0513/vfox-moonbit@1.0.0-rc2+ca74ebe6d'
-vfox install --yes 'moonbit@1.0.0-rc2+ca74ebe6d'
 ```
-
-Every catalogued version installs by its exact version: `0.10.11+6ff76a5f9`, `0.10.13+cbb11c36f`, `0.10.14+7d59c7ec9`, `0.10.15+943464bfa`, `0.10.16+b1a0e846e`, `0.10.17+093cb8f9c`, `0.10.17+d971670cd`, `0.10.19+97801ee1b`, `0.10.19+bee578715`, `0.10.20+65efd5b93`, `0.10.21+06da1ed44`, `0.10.22+124d61d05`, `1.0.0-rc1+3c0520448`, `1.0.0-rc2+ca74ebe6d`.
 <!-- END GENERATED VERSIONS -->
 
 ## Supported hosts
@@ -93,15 +77,12 @@ The current `moon-lsp` and `moon-ide` binaries also consult `MOON_HOME` to locat
 
 ## Freshness and cache
 
-The updater checks once a day and promotes only releases that are complete and consistent across all supported platforms. vfox caches Available results for up to 12 hours, so the normal update target is up to roughly 36 hours plus CI time after upstream publishing completes.
+The updater checks once a day and promotes only releases that are complete and consistent across all supported platforms, so a new upstream release normally becomes available within about a day plus CI time.
 
-Refresh the caches if the latest release is unavailable:
+Refresh the mise cache if the latest release is unavailable:
 
 ```shell
 mise cache clear
-vfox config cache.availableHookDuration 0
-vfox search moonbit
-vfox config cache.availableHookDuration 12h
 ```
 
 ## License
