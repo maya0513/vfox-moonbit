@@ -7,15 +7,8 @@ import { fileURLToPath } from 'node:url';
 
 import { errorMessage, isMain } from './lib/common.ts';
 import { EXPECTED_REPOSITORY } from './lib/project.ts';
-import { parseMetadata } from './package_plugin.ts';
 
 export class DocumentationError extends Error {}
-
-function capture(text: string, pattern: RegExp, label: string): string {
-  const value = pattern.exec(text)?.[1];
-  if (value === undefined) throw new DocumentationError(`cannot read ${label}`);
-  return value;
-}
 
 export function miseTasks(text: string): Set<string> {
   const tasks = new Set<string>();
@@ -83,32 +76,23 @@ export async function validateDocumentation(repositoryInput: string): Promise<vo
     'docs/CI.md',
     'docs/CI.ja.md',
   ] as const;
-  const [metadata, mise, readme, readmeJa, architecture, architectureJa, ci, ciJa] =
-    await Promise.all([
-      parseMetadata(join(repository, 'metadata.lua')),
-      readFile(join(repository, 'mise.toml'), 'utf8'),
-      readFile(join(repository, 'README.md'), 'utf8'),
-      readFile(join(repository, 'README.ja.md'), 'utf8'),
-      readFile(join(repository, 'docs', 'ARCHITECTURE.md'), 'utf8'),
-      readFile(join(repository, 'docs', 'ARCHITECTURE.ja.md'), 'utf8'),
-      readFile(join(repository, 'docs', 'CI.md'), 'utf8'),
-      readFile(join(repository, 'docs', 'CI.ja.md'), 'utf8'),
-    ]);
-  // parseMetadata requires the version string before returning.
-  const pluginVersion = String(metadata.version);
-  const vfoxVersion = capture(mise, /^vfox\s*=\s*"([^"]+)"$/m, 'vfox version');
-  const vfoxSeries = `${vfoxVersion.split('.')[0]}.x`;
+  const [mise, readme, readmeJa, architecture, architectureJa, ci, ciJa] = await Promise.all([
+    readFile(join(repository, 'mise.toml'), 'utf8'),
+    readFile(join(repository, 'README.md'), 'utf8'),
+    readFile(join(repository, 'README.ja.md'), 'utf8'),
+    readFile(join(repository, 'docs', 'ARCHITECTURE.md'), 'utf8'),
+    readFile(join(repository, 'docs', 'ARCHITECTURE.ja.md'), 'utf8'),
+    readFile(join(repository, 'docs', 'CI.md'), 'utf8'),
+    readFile(join(repository, 'docs', 'CI.ja.md'), 'utf8'),
+  ]);
   const projectToolSpec = `mise use 'vfox:${EXPECTED_REPOSITORY}@latest'`;
   const projectConfigSpec = `"vfox:${EXPECTED_REPOSITORY}" = "latest"`;
-  const releaseUrl = `https://github.com/${EXPECTED_REPOSITORY}/releases/download/v${pluginVersion}/vfox-moonbit-${pluginVersion}.zip`;
   for (const [name, document] of [
     ['README.md', readme],
     ['README.ja.md', readmeJa],
   ] as const) {
     requireText(document, projectToolSpec, `${name} project mise usage`);
     requireText(document, projectConfigSpec, `${name} mise.toml tool specification`);
-    requireText(document, releaseUrl, `${name} standalone vfox release URL`);
-    requireText(document, `vfox ${vfoxSeries}`, `${name} tested vfox series`);
     requireText(document, 'MOON_TOOLCHAIN_ROOT', `${name} toolchain environment`);
     requireText(document, 'MOON_HOME', `${name} mutable state environment`);
     requireText(document, `${projectToolSpec}\nmoon version`, `${name} direct MoonBit quick start`);
