@@ -32,11 +32,13 @@ CIでは最新の安定版miseを使用します。
 ## バージョン
 
 <!-- BEGIN GENERATED VERSIONS: maintained by scripts/update_latest.ts; do not edit -->
-最新の安定版は`0.10.22+124d61d05`で、`latest`ではこれがインストールされます。現在のプレリリースは`1.0.0-rc2+ca74ebe6d`です。完全なバージョン番号を指定してインストールします。
+現在のプレリリースは`1.0.0-rc2+ca74ebe6d`で、MoonBit 1.0.0のプレビューです。完全なバージョン番号を指定してインストールします。
 
 ```shell
 mise install 'vfox:maya0513/vfox-moonbit@1.0.0-rc2+ca74ebe6d'
 ```
+
+最新の安定版は`0.10.22+124d61d05`で、`latest`ではこれがインストールされます。
 <!-- END GENERATED VERSIONS -->
 
 ## 対応host

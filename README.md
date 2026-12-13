@@ -32,11 +32,13 @@ CI uses the latest stable mise.
 ## Versions
 
 <!-- BEGIN GENERATED VERSIONS: maintained by scripts/update_latest.ts; do not edit -->
-The latest stable release is `0.10.22+124d61d05`, which `latest` installs. The current prerelease is `1.0.0-rc2+ca74ebe6d`. Install it by its exact version:
+The current prerelease is `1.0.0-rc2+ca74ebe6d`, a preview of MoonBit 1.0.0. Install it by its exact version:
 
 ```shell
 mise install 'vfox:maya0513/vfox-moonbit@1.0.0-rc2+ca74ebe6d'
 ```
+
+The latest stable release is `0.10.22+124d61d05`, which `latest` installs.
 <!-- END GENERATED VERSIONS -->
 
 ## Supported hosts
