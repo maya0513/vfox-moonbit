@@ -2,9 +2,19 @@
 
 English | [日本語](README.ja.md)
 
-This plugin makes the [MoonBit](https://www.moonbitlang.com/) toolchain available through mise (traditional vfox backend).
+This plugin makes the [MoonBit](https://www.moonbitlang.com/) toolchain available through mise (traditional vfox backend). Every catalogued version can be installed by its exact version.
 
-`latest` installs the latest stable release, and every catalogued version can be installed by its exact version.
+## Versions
+
+<!-- BEGIN GENERATED VERSIONS: maintained by scripts/update_latest.ts; do not edit -->
+The current prerelease is `1.0.0-rc2+ca74ebe6d`, a preview of MoonBit 1.0.0. Install it by its exact version:
+
+```shell
+mise install 'vfox:maya0513/vfox-moonbit@1.0.0-rc2+ca74ebe6d'
+```
+
+The latest stable release is `0.10.22+124d61d05`, which `latest` installs.
+<!-- END GENERATED VERSIONS -->
 
 ## Install
 
@@ -28,18 +38,6 @@ moon version
 ```
 
 CI uses the latest stable mise.
-
-## Versions
-
-<!-- BEGIN GENERATED VERSIONS: maintained by scripts/update_latest.ts; do not edit -->
-The current prerelease is `1.0.0-rc2+ca74ebe6d`, a preview of MoonBit 1.0.0. Install it by its exact version:
-
-```shell
-mise install 'vfox:maya0513/vfox-moonbit@1.0.0-rc2+ca74ebe6d'
-```
-
-The latest stable release is `0.10.22+124d61d05`, which `latest` installs.
-<!-- END GENERATED VERSIONS -->
 
 ## Supported hosts
 
