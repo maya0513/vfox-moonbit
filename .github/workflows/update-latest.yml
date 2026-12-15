@@ -165,7 +165,8 @@ jobs:
               echo "Updater changed forbidden path: $path" >&2
               exit 1
             fi
-            if git diff --diff-filter=D --name-only -- "$path" | grep -q .; then
+            deleted="$(git diff --diff-filter=D --name-only -- "$path")"
+            if [[ -n "$deleted" ]]; then
               echo "Updater deleted release metadata: $path" >&2
               exit 1
             fi
