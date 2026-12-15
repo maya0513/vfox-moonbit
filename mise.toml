@@ -11,7 +11,7 @@ node = "26.14.0"
 pnpm = "12.25.1"
 shellcheck = "0.11.0"
 stylua = "2.6.0"
-vfox = "1.1.0"
+vfox = "1.1.1"
 zizmor = "1.33.1"
 
 [tasks.bootstrap]
