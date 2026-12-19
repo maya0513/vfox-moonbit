@@ -1,7 +1,7 @@
 {
   "files": {
     "powershell": {
-      "sha256": "347bee7f836673618049f9a86c0c4dd57d5a5c6a989fffa333fe88eca29fce08",
+      "sha256": "f5ba0e0e0a534be7d75e8f3fbf9c9a236dc1f96a90fcdb94a781eb4f0da760f8",
       "url": "https://cli.moonbitlang.com/install/powershell.ps1"
     },
     "unix": {
