@@ -174,7 +174,7 @@ export function installerBytes(name: 'unix' | 'powershell'): Buffer {
     unix: [
       'bundle --warn-list -a --all',
       'bundle --warn-list -a --target wasm-gc --quiet',
-      'chmod +x ./internal/tcc',
+      'chmod +x "$bin_dir/internal/tcc"',
       'ln -sfn moon',
     ],
     powershell: [
