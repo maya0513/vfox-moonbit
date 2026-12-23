@@ -7,10 +7,10 @@
 ## インストール
 
 <!-- BEGIN GENERATED VERSIONS: maintained by scripts/update_latest.ts; do not edit -->
-MoonBit 1.0.0のプレリリース、`1.0.0-rc2+ca74ebe6d`を利用できます。完全なバージョン番号を指定してインストールします。
+MoonBit 1.0.0のプレリリース、`1.0.0-rc3+59b6157b9`を利用できます。完全なバージョン番号を指定してインストールします。
 
 ```shell
-mise install 'vfox:maya0513/vfox-moonbit@1.0.0-rc2+ca74ebe6d'
+mise install 'vfox:maya0513/vfox-moonbit@1.0.0-rc3+59b6157b9'
 ```
 
 最新の安定版は`0.10.22+124d61d05`で、`latest`でインストールできます。
