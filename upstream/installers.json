@@ -5,7 +5,7 @@
       "url": "https://cli.moonbitlang.com/install/powershell.ps1"
     },
     "unix": {
-      "sha256": "46495f8cdc0050f79b6cb195d66478d101cb3601d68506568fbe377fcdf2a9fe",
+      "sha256": "06e20d976fc2e08ac439ad98fc576c014dd79b74a336fe8a32db67901bf13475",
       "url": "https://cli.moonbitlang.com/install/unix.sh"
     }
   },

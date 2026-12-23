@@ -112,7 +112,7 @@ const INSTALLER_MARKERS: Readonly<Record<string, readonly string[]>> = {
   unix: [
     'bundle --warn-list -a --all',
     'bundle --warn-list -a --target wasm-gc --quiet',
-    'chmod +x ./internal/tcc',
+    'chmod +x "$bin_dir/internal/tcc"',
     'ln -sfn moon',
   ],
   powershell: [
