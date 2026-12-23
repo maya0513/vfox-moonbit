@@ -7,10 +7,10 @@ This plugin makes the [MoonBit](https://www.moonbitlang.com/) toolchain availabl
 ## Install
 
 <!-- BEGIN GENERATED VERSIONS: maintained by scripts/update_latest.ts; do not edit -->
-MoonBit 1.0.0 is available as a prerelease, `1.0.0-rc2+ca74ebe6d`. Install it by its exact version:
+MoonBit 1.0.0 is available as a prerelease, `1.0.0-rc3+59b6157b9`. Install it by its exact version:
 
 ```shell
-mise install 'vfox:maya0513/vfox-moonbit@1.0.0-rc2+ca74ebe6d'
+mise install 'vfox:maya0513/vfox-moonbit@1.0.0-rc3+59b6157b9'
 ```
 
 The latest stable release is `0.10.22+124d61d05`, installed as `latest`:
